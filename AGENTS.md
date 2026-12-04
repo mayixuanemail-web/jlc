@@ -3,7 +3,7 @@
 ## Compute & Storage Topology
 
 - **Local host**: 2 vCPU / ~2 GiB RAM / ~9.6 GB free disk — **code editing, reading, searching, Git, and lightweight checks ONLY**.
-- **Remote workstation (SSH alias `mayx` via `~/.ssh/config`, workspace `~/jlc`)**: AMD Ryzen 7 6800H (16 threads) / 14 GiB RAM / ext4 ~13 GB free — **ALL heavy compute, dependency management, builds, tests, and servers**.
+- **Remote workstation (SSH alias `mayx` via `~/.ssh/config`, workspace `~/jlc`)**: AMD Ryzen 7 6800H (16 threads) / 14 GiB RAM / ext4 ~12 GB free — **ALL heavy compute, dependency management, builds, tests, and servers**.
 - **Source of Truth**: The local repo root holds the canonical source code and `.git`. Remote `mayx:~/jlc` receives synced source via `rsync` and keeps heavy dependency trees (`node_modules/`, `.venv/`).
 
 ## Hard Resource Red-Lines
@@ -18,7 +18,7 @@
 ## Permissions & Disk Hygiene
 
 - **Passwordless `apt` on `mayx`**: `mayx` grants passwordless `sudo apt` / `sudo apt-get` (and ONLY `apt`/`apt-get`) via a restricted sudoers policy. Install required system packages on `mayx` via `./scripts/mayx.sh exec "sudo apt-get update && sudo apt-get install -y <pkg>"` without prompting the user.
-- **Tight disk budgets on both hosts** (local ~9.6 GB free, `mayx` ~13 GB free):
+- **Tight disk budgets on both hosts** (local ~9.6 GB free, `mayx` ~12 GB free):
   - Never pull `node_modules/`, `.venv/`, `venv/`, or `.git/` back to local.
   - Check `./scripts/mayx.sh df` before installing large dependencies.
   - Run `./scripts/mayx.sh clean` (or `--all` to also wipe remote `.venv`/`node_modules`) when `mayx` free space drops low.
@@ -27,6 +27,13 @@
 
 - **Zero plaintext secrets in repo**: Never store SSH passwords, tokens, or private keys in project files or scripts. SSH authentication uses `~/.ssh/config` (`Host mayx`) key auth.
 
-## Remote Operations Reference
+## Environment Documentation Sync (Mandatory)
+
+- **Sync [`docs/environment.md`](./docs/environment.md) after EVERY environment change**: Whenever installing, upgrading, or removing packages (`apt`, `uv`, `npm`, `pnpm`, or desktop/CLI binaries), modifying wrapper scripts/configs, or changing toolchains on either host, immediately update the inventory tables and append a timestamped entry to the Environment Change Log in [`docs/environment.md`](./docs/environment.md).
+- **Public-repo privacy audit**: Keep all committed docs free of internal IPs, local hostnames, absolute home paths, private key filenames, sudoers filenames, or secrets, then sync the workspace via `./scripts/mayx.sh sync`.
+
+## Remote Operations & Baseline References
 
 - Load and follow [`.agents/skills/mayx-remote/SKILL.md`](./.agents/skills/mayx-remote/SKILL.md) whenever executing remote commands, syncing changes, pulling build artifacts, installing system dependencies, or troubleshooting `mayx` connectivity.
+- Current host/software inventory & change log: [`docs/environment.md`](./docs/environment.md).
+- `JLCEDACli` & `.eprj3` technical baseline: [`docs/jlceda-cli-eprj3-reference.md`](./docs/jlceda-cli-eprj3-reference.md).

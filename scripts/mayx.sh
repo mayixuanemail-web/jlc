@@ -138,14 +138,30 @@ echo "Host: $(hostname) ($(nproc) threads)"
 free -h | sed -n "1,2p"
 df -h /
 echo "Workspace: $(pwd) ($(du -sh . 2>/dev/null | cut -f1))"
-for tool in uv python3 node npm corepack git rsync; do
+for tool in uv python3 node npm pnpm corepack git rsync jq rg tmux sqlite3; do
   if command -v "$tool" >/dev/null 2>&1; then
-    ver=$("$tool" --version 2>/dev/null | head -n 1 || true)
-    printf "  %-9s %s (%s)\n" "$tool:" "$(command -v "$tool")" "$ver"
+    if [ "$tool" = "tmux" ]; then
+      ver=$("$tool" -V 2>/dev/null | sed -n "1p" || true)
+    else
+      ver=$("$tool" --version 2>/dev/null | sed -n "1p" || true)
+    fi
+    printf "  %-11s %s (%s)\n" "$tool:" "$(command -v "$tool")" "$ver"
   else
-    printf "  %-9s MISSING\n" "$tool:"
+    printf "  %-11s MISSING\n" "$tool:"
   fi
 done
+if command -v xvfb-run >/dev/null 2>&1; then
+  printf "  %-11s %s\n" "xvfb-run:" "$(command -v xvfb-run)"
+else
+  printf "  %-11s MISSING\n" "xvfb-run:"
+fi
+if command -v lceda-pro >/dev/null 2>&1; then
+  eda_help=$(timeout 10 lceda-pro --help 2>/dev/null || true)
+  eda_ver=$(printf "%s\n" "$eda_help" | sed -n "1p")
+  printf "  %-11s %s (%s)\n" "lceda-pro:" "$(command -v lceda-pro)" "${eda_ver:-unknown}"
+else
+  printf "  %-11s MISSING\n" "lceda-pro:"
+fi
 if sudo -n apt-get --version >/dev/null 2>&1; then
   echo "sudo apt-get: OK"
 else

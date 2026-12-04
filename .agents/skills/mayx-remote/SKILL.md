@@ -20,7 +20,7 @@ All commands in this runbook are executed from the local repo root using [`scrip
 
 ## 1. Pre-Flight Health Check
 
-Before starting a session of heavy work, verify Tailscale/SSH reachability, remote toolchain availability (`uv`, `python3`, `node`, `npm`), disk space, and `sudo apt-get` permissions:
+Before starting a session of heavy work, verify Tailscale/SSH reachability, remote toolchain availability (`lceda-pro`, `uv`, `python3`, `node`, `npm`, `pnpm`, `corepack`, `git`, `rsync`, `jq`, `rg`, `tmux`, `sqlite3`, `xvfb-run`), disk space, and `sudo apt-get` permissions:
 
 ```bash
 ./scripts/mayx.sh check
@@ -47,7 +47,7 @@ Use `run` whenever local source files changed and need to be synced to `mayx:~/j
 
 Notes:
 - `run` invokes `rsync -az --delete --exclude-from=.mayxignore`, keeping remote `node_modules/` and `.venv/` intact while mirroring deleted source files.
-- Remote commands automatically load `$HOME/.local/bin` (`uv`, `uvx`, `python3.12`) and run inside `~/jlc`.
+- Remote commands automatically load `$HOME/.local/bin` (`lceda-pro`, `pnpm`, `uv`, `uvx`, `python3.12`) and run inside `~/jlc`.
 
 ---
 
@@ -71,6 +71,13 @@ When no local files changed (e.g., inspecting logs, rerunning a command, or chec
 ```
 
 Do not prompt the user before installing standard build/system dependencies on `mayx` unless disk space on `mayx` is critically low.
+
+### Mandatory Post-Change Environment Doc Sync
+
+After **every** `apt` install, dependency/toolchain install/upgrade/removal, or wrapper/config change on either host:
+1. Update the inventory tables and append a timestamped entry in [`docs/environment.md`](../../../docs/environment.md).
+2. Confirm no internal IPs, hostnames, absolute home paths, or secrets were introduced.
+3. Run `./scripts/mayx.sh sync` so `mayx:~/jlc` stays up to date.
 
 ---
 
@@ -108,7 +115,7 @@ Preview what `sync` would transfer or delete before syncing:
 
 ## 7. Disk Monitoring & Cache Cleanup
 
-Both machines have modest free space (local ~9.6 GB, `mayx` ~13 GB). Monitor regularly:
+Both machines have modest free space (local ~9.6 GB, `mayx` ~12 GB). Monitor regularly:
 
 ```bash
 ./scripts/mayx.sh df
@@ -137,3 +144,11 @@ Reclaim space on `mayx`:
    ./scripts/mayx.sh check
    ```
 3. If `check` still fails after resetting the socket, `mayx` is genuinely offline/sleeping/in Windows — stop work immediately and notify the user.
+
+---
+
+## 9. Driving `lceda-pro` Headlessly on `mayx`
+
+`mayx` installs `lceda-pro` (`v4.1.123`) under `~/.local/opt/lceda-pro` with a wrapper at `~/.local/bin/lceda-pro`:
+- **Offline CLI commands** (`--help`, `doctor`, `mode query`, `doc api`, `doc format`, `format validate`): run bare `lceda-pro ...` via `./scripts/mayx.sh exec`. The wrapper automatically sets `ELECTRON_DISABLE_SANDBOX=1` and wraps with `xvfb-run` when `DISPLAY`/`WAYLAND_DISPLAY` are unset.
+- **Persistent bridge / session invocations** (`open --headless true`, `invoke`, `--mcp`): start a persistent `Xvfb` display (e.g., `:99`) and `lceda-pro --owner --disable-gpu --gtk-version=3` under that same `DISPLAY` (do NOT pass `--no-sandbox` before CLI subcommands, as `lceda-pro` treats it as an unknown command). Always close created sessions (`session close --session <id> --destroy`) and run `lceda-pro stop` when finished so no stray Electron processes remain.
