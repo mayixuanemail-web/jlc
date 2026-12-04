@@ -8,7 +8,7 @@
 
 | 节点 | 角色定位 | 硬件 / 系统规格 | 磁盘现状 | 说明 |
 | :--- | :--- | :--- | :--- | :--- |
-| **本机** | 控制与编辑节点 | 2 vCPU / ~1.9 GiB RAM（+ 2 GiB Swap） | `/` 49 GB（剩余 ~9.5 GB） | 仅做代码编辑、读取搜索、Git、GitHub 发布与轻量检查；**严禁运行重负载** |
+| **本机** | 控制与编辑节点 | 2 vCPU / ~1.9 GiB RAM（+ 2 GiB Swap） | `/` 49 GB（剩余 ~9.4 GB） | 仅做代码编辑、读取搜索、Git、GitHub 发布与轻量检查；**严禁运行重负载** |
 | **远端 `mayx`** | 主力算力与 EDA 节点 | Ubuntu 26.04.1 LTS (Resolute Raccoon) x86_64；AMD Ryzen 7 6800H（16 线程 / Radeon 680M）；14 GiB RAM（无 Swap） | ext4 `/` 22 GB（已用 ~9.0 GB / 剩余 ~12 GB） | 通过 `~/.ssh/config`（`Host mayx`）经 Tailscale 免密连接；承担所有依赖安装、构建、测试与 `lceda-pro` 运行 |
 
 - **源码真值与同步策略**：本地仓库根目录为 Git 与源码真值，GitHub 公开仓库为 `https://github.com/mayixuanemail-web/jlc`（分支 `main`）；通过 [`scripts/mayx.sh`](../scripts/mayx.sh) 的 `rsync --delete --exclude-from=.mayxignore` 同步至 `mayx:~/jlc`，重依赖（`node_modules/`、`.venv/` 等）仅保留在 `mayx`。
@@ -120,3 +120,5 @@
 | `2026-12-04 09:24` | 本机 & `mayx` | 新建 `docs/environment.md`；在 `AGENTS.md` 与 `mayx-remote/SKILL.md` 中固化“变更后强制同步环境文档”规则，并扩展 `scripts/mayx.sh check` 工具链巡检清单 | 通过（`mayx.sh check`/`sync` 与隐私审计全过） |
 | `2026-12-04 11:18` | 本机 & `mayx` | 落盘 `docs/development-plan.md`；初始化 pnpm Monorepo（`pnpm-workspace.yaml`、`package.json`、`tsconfig.base.json`、`vitest.config.ts`）、`@jlc/ir` 与 `bench-01-usbc-ldo` 基准夹具；在 `mayx` 安装依赖（`typescript`、`vitest`、`tsx`、`@types/node`、`zod`、`yaml` 及 `esbuild` `allowBuilds`）并同步 `pnpm-lock.yaml` 与 `.mayxignore`（`*.tsbuildinfo`） | 通过（`--frozen-lockfile`、`pnpm -r build`、`pnpm -r typecheck`、`vitest` 25/25 全绿） |
 | `2026-12-04 11:38` | 本机 & `mayx` | 完成 M0 整改：补齐 `benchmarks/bench-01-usbc-ldo/{circuit.ir.json,pcb.ir.json}` 构成完整 4 文件基准链；将 `packages/ir/test/` 扩充至 32/32 规则码与 5/5 意图类型全覆盖；落盘独立验收报告 `docs/milestones/m0-acceptance.md` | 通过（`--frozen-lockfile`、`pnpm -r build`、`pnpm -r typecheck`、`vitest --reporter=verbose` 26/26 全绿） |
+| `2026-12-04 12:08` | 本机 & `mayx` | 固化 `/learn` 经验：更新 `AGENTS.md`（里程碑完整交付与验收红线）与 `.agents/skills/mayx-remote/SKILL.md`（`pnpm 12` `allowBuilds`、回拉 `pnpm-lock.yaml`、Vitest 逐用例输出及无头 `lceda-pro` `stdout`/`stderr` 分离）；新增 `.agents/skills/milestone-acceptance/SKILL.md` | 通过（隐私审计零命中、预算检查通过并同步至 `mayx`） |
+| `2026-12-04 12:30` | 本机 & `mayx` | 完成 M1（`packages/eprj3` `@jlc/eprj3`）：捕获脱敏 `lceda-pro v4.1.123` 真实 `.eprj3` 样本至 `packages/eprj3/test/fixtures/real-lceda-sample/`；实现行式日志读写、几何与装载器、G1–G5 五道离线门禁（53 条规则）、三方网表对账与语义 Diff；更新 `pnpm-lock.yaml` 并落盘 `docs/milestones/m1-acceptance.md` | 通过（`--frozen-lockfile`、`pnpm -r build`、`pnpm -r typecheck`、`vitest` 11 文件 85/85 全绿，53/53 规则全覆盖，无残留进程） |
