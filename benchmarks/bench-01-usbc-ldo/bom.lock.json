@@ -1,0 +1,463 @@
+{
+  "schemaVersion": "1.0.0",
+  "projectName": "bench-01-usbc-ldo",
+  "specSha256": "59d5b00bc352873119f285c30bdc1c3e0a410e65840d07a97b8683f481aa3ab6",
+  "parts": [
+    {
+      "partKey": "usbc-16p",
+      "lcscId": "C2765186",
+      "deviceUuid": "45fb1c7fbc5b42ebbb9f47d092c4f3dc",
+      "symbolUuid": "b5312e08b0534fba9fc2b038778db7e5",
+      "footprintUuid": "ff959c18d0104523b877175ad4db4332",
+      "jlcTier": "extended",
+      "value": "TYPE-C-16P",
+      "package": "SMD",
+      "manufacturer": "SHOU HAN(首韩)",
+      "mpn": "TYPE-C 16PIN 2MD(073)",
+      "pins": [
+        {
+          "number": "A1B12",
+          "name": "GND",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -35,
+            "y": 55
+          }
+        },
+        {
+          "number": "A4B9",
+          "name": "VBUS",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -35,
+            "y": 45
+          }
+        },
+        {
+          "number": "B8",
+          "name": "SBU2",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -35,
+            "y": 35
+          }
+        },
+        {
+          "number": "A5",
+          "name": "CC1",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -35,
+            "y": 25
+          }
+        },
+        {
+          "number": "B7",
+          "name": "Dn2",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -35,
+            "y": 15
+          }
+        },
+        {
+          "number": "A6",
+          "name": "Dp1",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -35,
+            "y": 5
+          }
+        },
+        {
+          "number": "A7",
+          "name": "Dn1",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -35,
+            "y": -5
+          }
+        },
+        {
+          "number": "B6",
+          "name": "Dp2",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -35,
+            "y": -15
+          }
+        },
+        {
+          "number": "A8",
+          "name": "SBU1",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -35,
+            "y": -25
+          }
+        },
+        {
+          "number": "B5",
+          "name": "CC2",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -35,
+            "y": -35
+          }
+        },
+        {
+          "number": "B4A9",
+          "name": "VBUS",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -35,
+            "y": -45
+          }
+        },
+        {
+          "number": "B1A12",
+          "name": "GND",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -35,
+            "y": -55
+          }
+        },
+        {
+          "number": "14",
+          "name": "EH",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": 35,
+            "y": -55
+          }
+        },
+        {
+          "number": "13",
+          "name": "EH",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": 35,
+            "y": 55
+          }
+        }
+      ],
+      "footprintBboxMil": {
+        "minX": -193.897,
+        "minY": -200.865,
+        "maxX": 193.897,
+        "maxY": 115.1585
+      },
+      "verifiedAt": "2026-12-04T06:08:22.286Z"
+    },
+    {
+      "partKey": "res-5k1-0603",
+      "lcscId": "C23186",
+      "deviceUuid": "b5d09b57bc354a60b86d6a6308651647",
+      "symbolUuid": "ab4a1b05c63347fc877e30d15b95594f",
+      "footprintUuid": "50b4943912284dab97752312e589e9e2",
+      "jlcTier": "basic",
+      "value": "5.1k",
+      "package": "0603",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "mpn": "0603WAF5101T5E",
+      "pins": [
+        {
+          "number": "2",
+          "name": "2",
+          "electricalType": "input",
+          "offsetSchUnits": {
+            "x": 20,
+            "y": 0
+          }
+        },
+        {
+          "number": "1",
+          "name": "1",
+          "electricalType": "input",
+          "offsetSchUnits": {
+            "x": -20,
+            "y": 0
+          }
+        }
+      ],
+      "footprintBboxMil": {
+        "minX": -57.531,
+        "minY": -29.008,
+        "maxX": 57.531,
+        "maxY": 29.008
+      },
+      "verifiedAt": "2026-12-04T06:08:22.286Z"
+    },
+    {
+      "partKey": "ldo-ams1117-3v3",
+      "lcscId": "C6186",
+      "deviceUuid": "9f9c6cb41c7449fd8acf96aceed2661a",
+      "symbolUuid": "06f50e10ab7d460599b3fe3ee8717a78",
+      "footprintUuid": "20c29e37a9b84b4197418483096f9c05",
+      "jlcTier": "basic",
+      "value": "AMS1117-3.3",
+      "package": "SOT-223",
+      "manufacturer": "Advanced Monolithic Systems",
+      "mpn": "AMS1117-3.3",
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -45,
+            "y": 10
+          }
+        },
+        {
+          "number": "2",
+          "name": "VOUT",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -45,
+            "y": 0
+          }
+        },
+        {
+          "number": "3",
+          "name": "VIN",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -45,
+            "y": -10
+          }
+        },
+        {
+          "number": "4",
+          "name": "VOUT",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": 45,
+            "y": 0
+          }
+        }
+      ],
+      "footprintBboxMil": {
+        "minX": -162.99099999999999,
+        "minY": -133.953,
+        "maxX": 198.8845,
+        "maxY": 133.953
+      },
+      "verifiedAt": "2026-12-04T06:08:22.286Z"
+    },
+    {
+      "partKey": "cap-10uf-0805",
+      "lcscId": "C15850",
+      "deviceUuid": "8c1f4a9e9d204b148b36ce719c891bd1",
+      "symbolUuid": "5f9529790e034d94aefbb6c46308260a",
+      "footprintUuid": "ccb32feceadc4298b406326a506ce8e7",
+      "jlcTier": "basic",
+      "value": "10uF",
+      "package": "0805",
+      "manufacturer": "SAMSUNG(三星)",
+      "mpn": "CL21A106KAYNNNE",
+      "pins": [
+        {
+          "number": "2",
+          "name": "2",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": 20,
+            "y": 0
+          }
+        },
+        {
+          "number": "1",
+          "name": "1",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -20,
+            "y": 0
+          }
+        }
+      ],
+      "footprintBboxMil": {
+        "minX": -80.307,
+        "minY": -38.575,
+        "maxX": 80.307,
+        "maxY": 38.575
+      },
+      "verifiedAt": "2026-12-04T06:08:22.286Z"
+    },
+    {
+      "partKey": "cap-100nf-0603",
+      "lcscId": "C14663",
+      "deviceUuid": "96b39256cc3f4d80bd3b503deb4f3328",
+      "symbolUuid": "061a2c804ac94030b09af596bddca03c",
+      "footprintUuid": "76d6c29a47804db487f8a92b2621751b",
+      "jlcTier": "basic",
+      "value": "100nF",
+      "package": "0603",
+      "manufacturer": "YAGEO(国巨)",
+      "mpn": "CC0603KRX7R9BB104",
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -20,
+            "y": 0
+          }
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": 20,
+            "y": 0
+          }
+        }
+      ],
+      "footprintBboxMil": {
+        "minX": -59.721,
+        "minY": -32.954,
+        "maxX": 59.725,
+        "maxY": 32.957
+      },
+      "verifiedAt": "2026-12-04T06:08:22.286Z"
+    },
+    {
+      "partKey": "led-green-0603",
+      "lcscId": "C12624",
+      "deviceUuid": "17e44128d9844dfbbaa973c52676ba94",
+      "symbolUuid": "f08da72b9d7f45febf4832ec10eadf2f",
+      "footprintUuid": "52397efb0c114c5ca131f1a452e65163",
+      "jlcTier": "extended",
+      "value": "GREEN",
+      "package": "0603",
+      "manufacturer": "KENTO",
+      "mpn": "KT-0603G",
+      "pins": [
+        {
+          "number": "2",
+          "name": "A",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": 20,
+            "y": 0
+          }
+        },
+        {
+          "number": "1",
+          "name": "K",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -20,
+            "y": 0
+          }
+        }
+      ],
+      "footprintBboxMil": {
+        "minX": -61.599000000000004,
+        "minY": -32.317,
+        "maxX": 57.696000000000005,
+        "maxY": 32.74
+      },
+      "verifiedAt": "2026-12-04T06:08:22.286Z"
+    },
+    {
+      "partKey": "res-1k-0603",
+      "lcscId": "C21190",
+      "deviceUuid": "18db11499a04403ba8c98e2f7a687fbc",
+      "symbolUuid": "25bf754adc304483add0d0d9357319e3",
+      "footprintUuid": "50b4943912284dab97752312e589e9e2",
+      "jlcTier": "basic",
+      "value": "1k",
+      "package": "0603",
+      "manufacturer": "UNI-ROYAL(厚声)",
+      "mpn": "0603WAF1001T5E",
+      "pins": [
+        {
+          "number": "2",
+          "name": "2",
+          "electricalType": "input",
+          "offsetSchUnits": {
+            "x": 20,
+            "y": 0
+          }
+        },
+        {
+          "number": "1",
+          "name": "1",
+          "electricalType": "input",
+          "offsetSchUnits": {
+            "x": -20,
+            "y": 0
+          }
+        }
+      ],
+      "footprintBboxMil": {
+        "minX": -57.531,
+        "minY": -29.008,
+        "maxX": 57.531,
+        "maxY": 29.008
+      },
+      "verifiedAt": "2026-12-04T06:08:22.286Z"
+    },
+    {
+      "partKey": "hdr-1x4-254",
+      "lcscId": "C124378",
+      "deviceUuid": "03f2d26dc66a4070bdf551926e792598",
+      "symbolUuid": "0a714aacf2ef40d6b515461b004ad926",
+      "footprintUuid": "55a1ecf332f24bc1b8208f936e198213",
+      "jlcTier": "extended",
+      "value": "HDR-1x4",
+      "package": "插件,P=2.54mm",
+      "manufacturer": "Ckmtw(灿科盟)",
+      "mpn": "B-2100S04P-A110",
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -20,
+            "y": 15
+          }
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -20,
+            "y": 5
+          }
+        },
+        {
+          "number": "3",
+          "name": "3",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -20,
+            "y": -5
+          }
+        },
+        {
+          "number": "4",
+          "name": "4",
+          "electricalType": "unspecified",
+          "offsetSchUnits": {
+            "x": -20,
+            "y": -15
+          }
+        }
+      ],
+      "footprintBboxMil": {
+        "minX": -205,
+        "minY": -55,
+        "maxX": 205,
+        "maxY": 55
+      },
+      "verifiedAt": "2026-12-04T06:08:22.286Z"
+    }
+  ]
+}

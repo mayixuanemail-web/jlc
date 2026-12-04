@@ -14,23 +14,29 @@ export interface OfflineSuiteResult {
   totalDurationMs: number;
 }
 
-/** Run all 5 offline `.eprj3` gates (`G1`–`G5`) plus the multi-view netlist audit. */
+/** Run offline `.eprj3` gates (`G1`–`G5`, or schematic-only Gate 2 subset) plus netlist audit. */
 export function runAllOfflineGates(
   project: Eprj3Project,
   options: {
     circuitIR?: CircuitIR;
     pcbDrcRules?: PcbDrcRules;
+    stage?: 'full' | 'schematic';
   } = {},
 ): OfflineSuiteResult {
   const start = performance.now();
+  const isSchematicOnly = options.stage === 'schematic';
   const gates: GateResult[] = [
     runFormatGate(project),
-    runErcGate(project, options.circuitIR),
+    runErcGate(project, options.circuitIR, { checkPcbParity: !isSchematicOnly }),
     runLayoutLintGate(project),
-    runPcbDrcGate(project, options.pcbDrcRules ?? DEFAULT_PCB_DRC_RULES),
+    ...(isSchematicOnly
+      ? []
+      : [runPcbDrcGate(project, options.pcbDrcRules ?? DEFAULT_PCB_DRC_RULES)]),
     runIntentGate(project, options.circuitIR),
   ];
-  const netlistAudit = auditNetlists(project, options.circuitIR);
+  const netlistAudit = auditNetlists(project, options.circuitIR, {
+    includePcb: !isSchematicOnly,
+  });
   const ok = gates.every((g) => g.ok) && netlistAudit.ok;
   return {
     ok,

@@ -40,6 +40,7 @@
 ## Remote Operations & Baseline References
 
 - Load and follow [`.agents/skills/mayx-remote/SKILL.md`](./.agents/skills/mayx-remote/SKILL.md) whenever executing remote commands, syncing changes, pulling build artifacts, installing system dependencies, or troubleshooting `mayx` connectivity.
+- Load and follow [`.agents/skills/lceda-pro-runtime/SKILL.md`](./.agents/skills/lceda-pro-runtime/SKILL.md) whenever modifying `lceda-pro` bridge/catalog calls, `.eprj3`/`.esch2`/`.epcb2` parsers, schematic/PCB compilers, or live headless E2E tests.
 - Development roadmap & milestone exit criteria: [`docs/development-plan.md`](./docs/development-plan.md).
 - Current host/software inventory & change log: [`docs/environment.md`](./docs/environment.md).
 - `JLCEDACli` & `.eprj3` technical baseline: [`docs/jlceda-cli-eprj3-reference.md`](./docs/jlceda-cli-eprj3-reference.md).

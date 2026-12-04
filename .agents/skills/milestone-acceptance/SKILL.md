@@ -26,6 +26,8 @@ acceptance and again after explicit acceptance to archive it in Git.
      the milestone's source files (`rg` for error codes/switch cases) and verify
      each one has a direct automated test (both positive and negative paths
      where applicable).
+   - On the local host (where `rg` is not installed), use `grep -rnE` or a
+     lightweight `node -e` script over the source and test files.
 3. **Remote Verification on `mayx`**:
    - Never run builds or tests locally. Execute on `mayx` via
      [`scripts/mayx.sh`](../../../scripts/mayx.sh):
@@ -35,7 +37,10 @@ acceptance and again after explicit acceptance to archive it in Git.
      ./scripts/mayx.sh df
      ```
    - For milestones with E2E `lceda-pro` tests (`M2`+), also run the milestone's
-     E2E suite and verify zero lingering `lceda-pro` / `Xvfb` processes.
+     E2E suite (give multi-round compiler E2E `it(...)` blocks explicit timeouts
+     `>= 180_000` ms, verify `pnpm test:unit && pnpm test:e2e:bench01`, and
+     confirm zero leftover temp projects and
+     `pgrep -fa "lceda-pro|Xvfb" || echo "Lingering processes: NONE"`).
 4. **Write Standalone Acceptance Record (`docs/milestones/m<N>-acceptance.md`)**:
    - Include: scope & verdict, artifact checklist with relative markdown links,
      1:1 rule/gate coverage matrix mapping every code to its exact test file and
@@ -47,8 +52,13 @@ acceptance and again after explicit acceptance to archive it in Git.
      disk figures if dependencies or environment changed.
 5. **Privacy Audit & Sync**:
    - Verify zero matches across tracked/new files for absolute home path
-     prefixes, private RFC1918 or Tailscale CGNAT IPs, local hostnames,
-     private key headers, or sudoers paths, then run `./scripts/mayx.sh sync`.
+     prefixes, 4-octet private RFC1918 / Tailscale CGNAT IPs, local/cloud
+     hostnames, private key headers, or sudoers paths (use 4-octet regexes so
+     semver versions like `10.9.9` do not false-match), then run
+     `./scripts/mayx.sh sync`:
+     ```bash
+     ! grep -rnE '/home/[a-zA-Z0-9_-]+|/Users/[a-zA-Z0-9_-]+|\b(10|172\.(1[6-9]|2[0-9]|3[01])|192\.168|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))\.[0-9]+\.[0-9]+\.[0-9]+\b|VM-[0-9]+-[0-9]+-ubuntu|BEGIN [A-Z ]*PRIVATE KEY' docs/ packages/ benchmarks/ scripts/ AGENTS.md .agents/
+     ```
 
 ## Phase B: Post-Acceptance Git Archival
 

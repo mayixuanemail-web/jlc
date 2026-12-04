@@ -5,7 +5,9 @@ import type { Eprj3Project } from './model.js';
 export function auditNetlists(
   project: Eprj3Project,
   circuitIR?: CircuitIR,
+  options: { includePcb?: boolean } = {},
 ): NetlistAudit {
+  const includePcb = options.includePcb !== false;
   const schPinToNet = new Map<string, string>();
   for (const sheet of project.sheets) {
     for (const net of sheet.nets.values()) {
@@ -16,10 +18,12 @@ export function auditNetlists(
   }
 
   const pcbPinToNet = new Map<string, string>();
-  for (const pcb of project.pcbs) {
-    for (const pad of pcb.pads) {
-      if (pad.netName !== '' && pad.designator !== '') {
-        pcbPinToNet.set(`${pad.designator}.${pad.padNumber}`, pad.netName);
+  if (includePcb) {
+    for (const pcb of project.pcbs) {
+      for (const pad of pcb.pads) {
+        if (pad.netName !== '' && pad.designator !== '') {
+          pcbPinToNet.set(`${pad.designator}.${pad.padNumber}`, pad.netName);
+        }
       }
     }
   }
@@ -64,20 +68,22 @@ export function auditNetlists(
           });
         }
 
-        if (pcbNet === undefined) {
-          diffs.push({
-            netName: irNet,
-            endpoint,
-            status: 'missing_in_pcb',
-            detail: `Expected '${endpoint}' on net '${irNet}' in PCB, but pad net is empty/missing`,
-          });
-        } else if (pcbNet !== irNet) {
-          diffs.push({
-            netName: irNet,
-            endpoint,
-            status: 'mismatch',
-            detail: `Pin '${endpoint}' expected on '${irNet}' (IR), but mapped to '${pcbNet}' in PCB`,
-          });
+        if (includePcb) {
+          if (pcbNet === undefined) {
+            diffs.push({
+              netName: irNet,
+              endpoint,
+              status: 'missing_in_pcb',
+              detail: `Expected '${endpoint}' on net '${irNet}' in PCB, but pad net is empty/missing`,
+            });
+          } else if (pcbNet !== irNet) {
+            diffs.push({
+              netName: irNet,
+              endpoint,
+              status: 'mismatch',
+              detail: `Pin '${endpoint}' expected on '${irNet}' (IR), but mapped to '${pcbNet}' in PCB`,
+            });
+          }
         }
       } else {
         if (schNet !== undefined) {
@@ -88,7 +94,7 @@ export function auditNetlists(
             detail: `Unexpected schematic connection '${endpoint}' on net '${schNet}' absent from CircuitIR`,
           });
         }
-        if (pcbNet !== undefined) {
+        if (includePcb && pcbNet !== undefined) {
           diffs.push({
             netName: pcbNet,
             endpoint,
@@ -97,7 +103,7 @@ export function auditNetlists(
           });
         }
       }
-    } else {
+    } else if (includePcb) {
       if (schNet !== undefined && pcbNet === undefined) {
         diffs.push({
           netName: schNet,

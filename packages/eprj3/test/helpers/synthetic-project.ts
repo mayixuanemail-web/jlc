@@ -1,9 +1,7 @@
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { dirname } from 'node:path';
-import { CircuitIRSchema, parseJsonFile, type CircuitIR } from '@jlc/ir';
+import { join } from 'node:path';
+import { CircuitIRSchema, sha256String, type CircuitIR } from '@jlc/ir';
 import {
   LAYER_CODE,
   serializeLineLog,
@@ -11,14 +9,134 @@ import {
   type RawLineRecord,
 } from '../../src/index.js';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-export const BENCH01_CIRCUIT_PATH = resolve(
-  __dirname,
-  '../../../../benchmarks/bench-01-usbc-ldo/circuit.ir.json',
-);
-
 export async function loadBench01Circuit(): Promise<CircuitIR> {
-  return parseJsonFile(BENCH01_CIRCUIT_PATH, CircuitIRSchema);
+  return CircuitIRSchema.parse({
+    schemaVersion: '1.0.0',
+    projectName: 'bench-01-usbc-ldo',
+    bomSha256: sha256String('synthetic-bench-01-seed'),
+    blocks: [
+      { id: 'usb_in', name: 'USB-C Input' },
+      { id: 'reg_3v3', name: '3.3V LDO Regulator' },
+      { id: 'io_ind', name: 'Output Header & Indicator' },
+    ],
+    components: [
+      { ref: 'J1', partKey: 'usbc-16p', blockId: 'usb_in', attributes: {} },
+      { ref: 'R1', partKey: 'res-5k1-0603', blockId: 'usb_in', value: '5.1k', attributes: {} },
+      { ref: 'R2', partKey: 'res-5k1-0603', blockId: 'usb_in', value: '5.1k', attributes: {} },
+      { ref: 'U1', partKey: 'ldo-ams1117-3v3', blockId: 'reg_3v3', attributes: {} },
+      { ref: 'C1', partKey: 'cap-10uf-0805', blockId: 'reg_3v3', value: '10uF', attributes: {} },
+      { ref: 'C2', partKey: 'cap-100nf-0603', blockId: 'reg_3v3', value: '100nF', attributes: {} },
+      { ref: 'C3', partKey: 'cap-10uf-0805', blockId: 'reg_3v3', value: '10uF', attributes: {} },
+      { ref: 'C4', partKey: 'cap-100nf-0603', blockId: 'reg_3v3', value: '100nF', attributes: {} },
+      { ref: 'D1', partKey: 'led-green-0603', blockId: 'io_ind', attributes: {} },
+      { ref: 'R3', partKey: 'res-1k-0603', blockId: 'io_ind', value: '1k', attributes: {} },
+      { ref: 'H1', partKey: 'hdr-1x4-254', blockId: 'io_ind', attributes: {} },
+    ],
+    nets: [
+      {
+        name: 'VBUS',
+        kind: 'power',
+        connections: [
+          { ref: 'J1', pin: 'A4' },
+          { ref: 'U1', pin: '3' },
+          { ref: 'C1', pin: '1' },
+          { ref: 'C2', pin: '1' },
+          { ref: 'H1', pin: '1' },
+        ],
+      },
+      {
+        name: '3V3',
+        kind: 'power',
+        connections: [
+          { ref: 'U1', pin: '2' },
+          { ref: 'C3', pin: '1' },
+          { ref: 'C4', pin: '1' },
+          { ref: 'R3', pin: '1' },
+          { ref: 'H1', pin: '2' },
+        ],
+      },
+      {
+        name: 'GND',
+        kind: 'ground',
+        connections: [
+          { ref: 'J1', pin: 'A1' },
+          { ref: 'R1', pin: '2' },
+          { ref: 'R2', pin: '2' },
+          { ref: 'U1', pin: '1' },
+          { ref: 'C1', pin: '2' },
+          { ref: 'C2', pin: '2' },
+          { ref: 'C3', pin: '2' },
+          { ref: 'C4', pin: '2' },
+          { ref: 'D1', pin: '1' },
+          { ref: 'H1', pin: '3' },
+          { ref: 'H1', pin: '4' },
+        ],
+      },
+      {
+        name: 'CC1',
+        kind: 'signal',
+        connections: [
+          { ref: 'J1', pin: 'A5' },
+          { ref: 'R1', pin: '1' },
+        ],
+      },
+      {
+        name: 'CC2',
+        kind: 'signal',
+        connections: [
+          { ref: 'J1', pin: 'B5' },
+          { ref: 'R2', pin: '1' },
+        ],
+      },
+      {
+        name: 'LED_A',
+        kind: 'signal',
+        connections: [
+          { ref: 'R3', pin: '2' },
+          { ref: 'D1', pin: '2' },
+        ],
+      },
+    ],
+    noConnect: [
+      { ref: 'J1', pin: 'A6' },
+      { ref: 'J1', pin: 'A7' },
+    ],
+    intents: [
+      {
+        kind: 'usbc_cc_pulldown',
+        connectorRef: 'J1',
+        ccPins: ['A5', 'B5'],
+        resistorRefs: ['R1', 'R2'],
+        targetOhms: 5100,
+      },
+      {
+        kind: 'decoupling',
+        targetRef: 'U1',
+        powerNet: 'VBUS',
+        groundNet: 'GND',
+        capRefs: ['C1', 'C2'],
+      },
+      {
+        kind: 'decoupling',
+        targetRef: 'U1',
+        powerNet: '3V3',
+        groundNet: 'GND',
+        capRefs: ['C3', 'C4'],
+      },
+      {
+        kind: 'polarity',
+        ref: 'D1',
+        positivePin: '2',
+        negativePin: '1',
+      },
+      {
+        kind: 'led_current_limit',
+        ledRef: 'D1',
+        resistorRef: 'R3',
+        supplyNet: '3V3',
+      },
+    ],
+  });
 }
 
 export async function withTempDir<T>(

@@ -108,11 +108,13 @@ if (!projectUuid) {
   return { ok: false, reason: 'createProject returned undefined' };
 }
 await eda.dmt_Project.waitForReady(projectUuid, waitTimeoutMs);
+await new Promise(r => eda.sys_Timer.setTimeoutTimer('proj-open-' + Math.random(), 1500, r));
 const opened = await eda.dmt_Project.openProject(projectUuid);
 if (!opened) {
   return { ok: false, reason: 'openProject returned false after createProject' };
 }
 await eda.dmt_Project.waitForReady(projectUuid, waitTimeoutMs);
+await new Promise(r => eda.sys_Timer.setTimeoutTimer('proj-open-' + Math.random(), 1500, r));
 
 let boards = (await eda.dmt_Board.getAllBoardsInfo()) || [];
 let schematics = (await eda.dmt_Schematic.getAllSchematicsInfo()) || [];
@@ -125,6 +127,7 @@ if (ensureInitialBoard && boards.length === 0) {
     await eda.dmt_Board.createBoard();
   }
   await eda.dmt_Project.waitForReady(projectUuid, waitTimeoutMs);
+await new Promise(r => eda.sys_Timer.setTimeoutTimer('proj-open-' + Math.random(), 1500, r));
   boards = (await eda.dmt_Board.getAllBoardsInfo()) || [];
   schematics = (await eda.dmt_Schematic.getAllSchematicsInfo()) || [];
   pcbs = (await eda.dmt_Pcb.getAllPcbsInfo()) || [];

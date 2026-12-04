@@ -159,3 +159,7 @@ Reclaim space on `mayx`:
 - **Offline CLI commands** (`--help`, `doctor`, `mode query`, `doc api`, `doc format`, `format validate`): run bare `lceda-pro ...` via `./scripts/mayx.sh exec`. The wrapper automatically sets `ELECTRON_DISABLE_SANDBOX=1` and wraps with `xvfb-run` when `DISPLAY`/`WAYLAND_DISPLAY` are unset.
 - **Persistent bridge / session invocations** (`open --headless true`, `invoke`, `--mcp`): start a persistent `Xvfb` display (e.g., `:99`) and `lceda-pro --owner --disable-gpu --gtk-version=3` under that same `DISPLAY` (do NOT pass `--no-sandbox` before CLI subcommands, as `lceda-pro` treats it as an unknown command). Always close created sessions (`session close --session <id> --destroy`) and run `lceda-pro stop` when finished so no stray Electron processes remain.
 - **Strict `stdout`/`stderr` separation**: Headless Electron prints Chromium GPU init errors (`Exiting GPU process due to errors during initialization`) to `stderr` on every call. Always parse JSON envelopes from `stdout` only and keep `stderr` separate.
+- **Recovering from aborted/timed-out E2E runs**: If a Vitest timeout terminates an E2E worker before `finally` runs `bridge.dispose()`, clear leftover processes, advisory locks, and temp invoke/project files on `mayx` before retrying:
+  ```bash
+  ./scripts/mayx.sh exec 'pkill -f "Xvfb :9[0-9]" || true; pkill -f lceda-pro || true; rm -rf /tmp/jlc-* 2>/dev/null || true; sleep 1; pgrep -fa "lceda-pro|Xvfb" || echo "Lingering processes: NONE"'
+  ```

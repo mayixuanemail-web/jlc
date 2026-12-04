@@ -8,6 +8,7 @@ const POWER_NET_PATTERN =
 export function runErcGate(
   project: Eprj3Project,
   circuitIR?: CircuitIR,
+  options: { checkPcbParity?: boolean } = {},
 ): GateResult {
   const start = performance.now();
   const issues: GateIssue[] = [];
@@ -143,8 +144,8 @@ export function runErcGate(
     }
   }
 
-  // Cross-check schematic vs PCB component parity when PCB exists
-  if (project.pcbs.length > 0) {
+  // Cross-check schematic vs PCB component parity when PCB exists and enabled
+  if (options.checkPcbParity !== false && project.pcbs.length > 0) {
     const pcbDesignators = new Map<string, string>();
     for (const pcb of project.pcbs) {
       for (const comp of pcb.components) {

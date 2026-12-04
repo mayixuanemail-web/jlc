@@ -492,22 +492,29 @@ function loadSchematicSheet(
     for (const attr of mainDoc.byType.get('ATTR') ?? []) {
       const parentId = typeof attr.payload.parentId === 'string' ? attr.payload.parentId : '';
       const key = typeof attr.payload.key === 'string' ? attr.payload.key : '';
-      const val =
-        attr.payload.value === null || attr.payload.value === undefined
-          ? ''
-          : String(attr.payload.value);
+      // In .esch2 incremental logs, `null` indicates an un-overridden attribute inheriting from DEVICE defaults
+      const hasAttrVal =
+        attr.payload.value !== null && attr.payload.value !== undefined;
+      const val = hasAttrVal ? String(attr.payload.value) : '';
 
       if (key === 'NO_CONNECT' || key === 'No Connect') {
         if (parentId) noConnectTargets.add(parentId);
       }
 
       if (parentId && key) {
-        let map = attrsByParent.get(parentId);
-        if (!map) {
-          map = {};
-          attrsByParent.set(parentId, map);
+        if (hasAttrVal) {
+          let map = attrsByParent.get(parentId);
+          if (!map) {
+            map = {};
+            attrsByParent.set(parentId, map);
+          }
+          map[key] = val;
+        } else {
+          const map = attrsByParent.get(parentId);
+          if (map && key in map) {
+            delete map[key];
+          }
         }
-        map[key] = val;
       }
 
       if (key === 'NET' && parentId && val !== '') {
@@ -586,8 +593,19 @@ function loadSchematicSheet(
     const designator = parentAttrs.Designator ?? '';
     const hasExplicitValueAttr =
       typeof parentAttrs.Value === 'string' && parentAttrs.Value.trim() !== '';
+    const explicitNameVal =
+      typeof parentAttrs.Name === 'string' && !/^=\{/.test(parentAttrs.Name.trim())
+        ? parentAttrs.Name
+        : undefined;
     const value =
-      parentAttrs.Value ?? devDoc?.attributes.Value ?? parentAttrs.Name ?? '';
+      parentAttrs.Value ??
+      parentAttrs.Resistance ??
+      parentAttrs.Capacitance ??
+      devDoc?.attributes.Value ??
+      devDoc?.attributes.Resistance ??
+      devDoc?.attributes.Capacitance ??
+      explicitNameVal ??
+      '';
 
     const localBBox = symDoc?.localBBox ?? { minX: -15, minY: -15, maxX: 15, maxY: 15 };
     const worldBBox = rotateBBox(localBBox, x, y, rotation, isMirror);

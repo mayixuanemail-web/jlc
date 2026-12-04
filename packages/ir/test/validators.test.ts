@@ -20,150 +20,6 @@ import {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const BENCH_DIR = resolve(__dirname, '../../../benchmarks/bench-01-usbc-ldo');
 
-function makeSeedBom(specSha256: string): BomLock {
-  return BomLockSchema.parse({
-    projectName: 'bench-01-usbc-ldo',
-    specSha256,
-    parts: [
-      {
-        partKey: 'usbc-16p',
-        lcscId: 'C2765186',
-        deviceUuid: 'dev-usbc',
-        symbolUuid: 'sym-usbc',
-        footprintUuid: 'fp-usbc',
-        jlcTier: 'basic',
-        value: 'TYPE-C-16P',
-        package: 'TYPE-C-SMD',
-        pins: [
-          { number: 'A1', name: 'GND', electricalType: 'power' },
-          { number: 'A4', name: 'VBUS', electricalType: 'power' },
-          { number: 'A5', name: 'CC1', electricalType: 'passive' },
-          { number: 'B5', name: 'CC2', electricalType: 'passive' },
-          { number: 'A6', name: 'DP1', electricalType: 'bidirectional' },
-          { number: 'A7', name: 'DN1', electricalType: 'bidirectional' },
-        ],
-        footprintBboxMil: { minX: -180, minY: -150, maxX: 180, maxY: 150 },
-        verifiedAt: '2026-12-04T00:00:00Z',
-      },
-      {
-        partKey: 'res-5k1-0603',
-        lcscId: 'C23186',
-        deviceUuid: 'dev-r5k1',
-        symbolUuid: 'sym-r',
-        footprintUuid: 'fp-0603',
-        jlcTier: 'basic',
-        value: '5.1k',
-        package: '0603',
-        pins: [
-          { number: '1', name: '1', electricalType: 'passive' },
-          { number: '2', name: '2', electricalType: 'passive' },
-        ],
-        footprintBboxMil: { minX: -50, minY: -25, maxX: 50, maxY: 25 },
-        verifiedAt: '2026-12-04T00:00:00Z',
-      },
-      {
-        partKey: 'res-1k-0603',
-        lcscId: 'C21190',
-        deviceUuid: 'dev-r1k',
-        symbolUuid: 'sym-r',
-        footprintUuid: 'fp-0603',
-        jlcTier: 'basic',
-        value: '1k',
-        package: '0603',
-        pins: [
-          { number: '1', name: '1', electricalType: 'passive' },
-          { number: '2', name: '2', electricalType: 'passive' },
-        ],
-        footprintBboxMil: { minX: -50, minY: -25, maxX: 50, maxY: 25 },
-        verifiedAt: '2026-12-04T00:00:00Z',
-      },
-      {
-        partKey: 'ldo-ams1117-3v3',
-        lcscId: 'C6186',
-        deviceUuid: 'dev-ldo',
-        symbolUuid: 'sym-ldo',
-        footprintUuid: 'fp-sot223',
-        jlcTier: 'basic',
-        value: 'AMS1117-3.3',
-        package: 'SOT-223',
-        pins: [
-          { number: '1', name: 'GND', electricalType: 'power' },
-          { number: '2', name: 'VOUT', electricalType: 'power' },
-          { number: '3', name: 'VIN', electricalType: 'power' },
-        ],
-        footprintBboxMil: { minX: -140, minY: -140, maxX: 140, maxY: 140 },
-        verifiedAt: '2026-12-04T00:00:00Z',
-      },
-      {
-        partKey: 'cap-10uf-0805',
-        lcscId: 'C15850',
-        deviceUuid: 'dev-c10u',
-        symbolUuid: 'sym-c',
-        footprintUuid: 'fp-0805',
-        jlcTier: 'basic',
-        value: '10uF',
-        package: '0805',
-        pins: [
-          { number: '1', name: '1', electricalType: 'passive' },
-          { number: '2', name: '2', electricalType: 'passive' },
-        ],
-        footprintBboxMil: { minX: -60, minY: -35, maxX: 60, maxY: 35 },
-        verifiedAt: '2026-12-04T00:00:00Z',
-      },
-      {
-        partKey: 'cap-100nf-0603',
-        lcscId: 'C14663',
-        deviceUuid: 'dev-c100n',
-        symbolUuid: 'sym-c',
-        footprintUuid: 'fp-0603',
-        jlcTier: 'basic',
-        value: '100nF',
-        package: '0603',
-        pins: [
-          { number: '1', name: '1', electricalType: 'passive' },
-          { number: '2', name: '2', electricalType: 'passive' },
-        ],
-        footprintBboxMil: { minX: -50, minY: -25, maxX: 50, maxY: 25 },
-        verifiedAt: '2026-12-04T00:00:00Z',
-      },
-      {
-        partKey: 'led-green-0603',
-        lcscId: 'C72043',
-        deviceUuid: 'dev-led',
-        symbolUuid: 'sym-led',
-        footprintUuid: 'fp-0603-led',
-        jlcTier: 'basic',
-        value: 'GREEN',
-        package: '0603',
-        pins: [
-          { number: '1', name: 'K', electricalType: 'passive' },
-          { number: '2', name: 'A', electricalType: 'passive' },
-        ],
-        footprintBboxMil: { minX: -50, minY: -25, maxX: 50, maxY: 25 },
-        verifiedAt: '2026-12-04T00:00:00Z',
-      },
-      {
-        partKey: 'hdr-1x4-254',
-        lcscId: 'C492405',
-        deviceUuid: 'dev-hdr',
-        symbolUuid: 'sym-hdr4',
-        footprintUuid: 'fp-hdr4',
-        jlcTier: 'extended',
-        value: 'HDR-1x4',
-        package: 'HDR-2.54-1x4',
-        pins: [
-          { number: '1', name: '1', electricalType: 'passive' },
-          { number: '2', name: '2', electricalType: 'passive' },
-          { number: '3', name: '3', electricalType: 'passive' },
-          { number: '4', name: '4', electricalType: 'passive' },
-        ],
-        footprintBboxMil: { minX: -60, minY: -220, maxX: 60, maxY: 220 },
-        verifiedAt: '2026-12-04T00:00:00Z',
-      },
-    ],
-  });
-}
-
 async function loadBenchFixtures(): Promise<{
   spec: HardwareSpec;
   bom: BomLock;
@@ -174,7 +30,10 @@ async function loadBenchFixtures(): Promise<{
     resolve(BENCH_DIR, 'spec.yaml'),
     HardwareSpecSchema,
   );
-  const bom = makeSeedBom(sha256CanonicalJson(spec));
+  const bom = await parseJsonFile(
+    resolve(BENCH_DIR, 'bom.lock.json'),
+    BomLockSchema,
+  );
   const circuit = await parseJsonFile(
     resolve(BENCH_DIR, 'circuit.ir.json'),
     CircuitIRSchema,
@@ -190,6 +49,7 @@ describe('on-disk bench-01 fixtures & cross-stage IR validators', () => {
   it('loads on-disk bench-01 IR files, verifies SHA-256 chain, and passes all validators', async () => {
     const { spec, bom, circuit, pcb } = await loadBenchFixtures();
 
+    expect(bom.specSha256).toBe(sha256CanonicalJson(spec));
     expect(circuit.bomSha256).toBe(sha256CanonicalJson(bom));
     expect(pcb.circuitSha256).toBe(sha256CanonicalJson(circuit));
     expect(pcb.board).toEqual(spec.board);
@@ -270,7 +130,7 @@ describe('on-disk bench-01 fixtures & cross-stage IR validators', () => {
     ).toContain('PIN_MULTI_NET');
 
     const dupEp = structuredClone(circuit);
-    dupEp.nets[0]!.connections.push({ ref: 'J1', pin: 'A4' });
+    dupEp.nets[0]!.connections.push({ ref: 'J1', pin: 'A4B9' });
     expect(
       validateCircuitAgainstBom(dupEp, bom).issues.map((i) => i.code),
     ).toContain('DUPLICATE_NET_ENDPOINT');
