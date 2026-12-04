@@ -198,6 +198,27 @@ importers:
         specifier: ^3.1.0
         version: 3.2.7(@types/node@22.20.7)(tsx@4.23.15)(yaml@2.9.1)
 
+  packages/bridge:
+    dependencies:
+      '@jlc/ir':
+        specifier: workspace:*
+        version: link:../ir
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
+
+  packages/catalog:
+    dependencies:
+      '@jlc/bridge':
+        specifier: workspace:*
+        version: link:../bridge
+      '@jlc/ir':
+        specifier: workspace:*
+        version: link:../ir
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
+
   packages/eprj3:
     dependencies:
       '@jlc/ir':

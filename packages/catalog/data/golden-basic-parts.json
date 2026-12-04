@@ -1,0 +1,206 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-04",
+  "parts": [
+    {
+      "partKey": "usbc-16p",
+      "lcscId": "C2765186",
+      "roles": ["usbc_receptacle"],
+      "description": "USB Type-C 16P SMD mid-mount receptacle (SHOU HAN TYPE-C 16PIN 2MD(073))",
+      "value": "TYPE-C-16P",
+      "package": "SMD",
+      "jlcTierHint": "extended",
+      "specs": { "pins": 16 }
+    },
+    {
+      "partKey": "usbc-16p-hroparts",
+      "lcscId": "C165948",
+      "roles": ["usbc_receptacle_hroparts"],
+      "description": "USB Type-C 16P SMD receptacle (Korean Hroparts TYPE-C-31-M-12)",
+      "value": "TYPE-C-31-M-12",
+      "package": "SMD",
+      "jlcTierHint": "extended",
+      "specs": { "pins": 16, "variant": "hroparts" }
+    },
+    {
+      "partKey": "res-5k1-0603",
+      "lcscId": "C23186",
+      "roles": ["cc_pulldown_resistor", "resistor_5k1"],
+      "description": "5.1k ohm 1% 0603 thick-film resistor",
+      "value": "5.1k",
+      "package": "0603",
+      "jlcTierHint": "basic",
+      "specs": { "ohms": 5100, "package": "0603" }
+    },
+    {
+      "partKey": "res-1k-0603",
+      "lcscId": "C21190",
+      "roles": ["led_resistor_1k", "resistor_1k"],
+      "description": "1k ohm 1% 0603 thick-film resistor",
+      "value": "1k",
+      "package": "0603",
+      "jlcTierHint": "basic",
+      "specs": { "ohms": 1000, "package": "0603" }
+    },
+    {
+      "partKey": "res-4k7-0603",
+      "lcscId": "C23162",
+      "roles": ["pullup_resistor_4k7", "resistor_4k7"],
+      "description": "4.7k ohm 1% 0603 thick-film resistor",
+      "value": "4.7k",
+      "package": "0603",
+      "jlcTierHint": "basic",
+      "specs": { "ohms": 4700, "package": "0603" }
+    },
+    {
+      "partKey": "res-10k-0603",
+      "lcscId": "C25804",
+      "roles": ["pullup_resistor_10k", "resistor_10k"],
+      "description": "10k ohm 1% 0603 thick-film resistor",
+      "value": "10k",
+      "package": "0603",
+      "jlcTierHint": "basic",
+      "specs": { "ohms": 10000, "package": "0603" }
+    },
+    {
+      "partKey": "res-100k-0603",
+      "lcscId": "C25803",
+      "roles": ["pulldown_resistor_100k", "resistor_100k"],
+      "description": "100k ohm 1% 0603 thick-film resistor",
+      "value": "100k",
+      "package": "0603",
+      "jlcTierHint": "basic",
+      "specs": { "ohms": 100000, "package": "0603" }
+    },
+    {
+      "partKey": "res-100r-0603",
+      "lcscId": "C22775",
+      "roles": ["series_resistor_100r", "resistor_100r"],
+      "description": "100 ohm 1% 0603 thick-film resistor",
+      "value": "100R",
+      "package": "0603",
+      "jlcTierHint": "basic",
+      "specs": { "ohms": 100, "package": "0603" }
+    },
+    {
+      "partKey": "ldo-ams1117-3v3",
+      "lcscId": "C6186",
+      "roles": ["ldo_3v3"],
+      "description": "AMS1117-3.3 1A 3.3V fixed output LDO regulator SOT-223",
+      "value": "AMS1117-3.3",
+      "package": "SOT-223",
+      "jlcTierHint": "basic",
+      "specs": { "outputVoltageV": 3.3 }
+    },
+    {
+      "partKey": "cap-10uf-0805",
+      "lcscId": "C15850",
+      "roles": ["bulk_cap_10uf", "cap_10uf"],
+      "description": "10uF 25V X5R 0805 MLCC capacitor",
+      "value": "10uF",
+      "package": "0805",
+      "jlcTierHint": "basic",
+      "specs": { "capacitance": "10uF", "package": "0805" }
+    },
+    {
+      "partKey": "cap-100nf-0603",
+      "lcscId": "C14663",
+      "roles": ["decouple_cap_100nf", "cap_100nf"],
+      "description": "100nF 50V X7R 0603 MLCC capacitor",
+      "value": "100nF",
+      "package": "0603",
+      "jlcTierHint": "basic",
+      "specs": { "capacitance": "100nF", "package": "0603" }
+    },
+    {
+      "partKey": "cap-1uf-0603",
+      "lcscId": "C15849",
+      "roles": ["cap_1uf"],
+      "description": "1uF 50V 0603 MLCC capacitor",
+      "value": "1uF",
+      "package": "0603",
+      "jlcTierHint": "basic",
+      "specs": { "capacitance": "1uF", "package": "0603" }
+    },
+    {
+      "partKey": "cap-100nf-0402",
+      "lcscId": "C1525",
+      "roles": ["cap_100nf_0402"],
+      "description": "100nF 16V X7R 0402 MLCC capacitor",
+      "value": "100nF",
+      "package": "0402",
+      "jlcTierHint": "basic",
+      "specs": { "capacitance": "100nF", "package": "0402" }
+    },
+    {
+      "partKey": "led-green-0603",
+      "lcscId": "C12624",
+      "roles": ["pwr_led_green", "led_green"],
+      "description": "Green 0603 SMD LED (KENTO KT-0603G)",
+      "value": "GREEN",
+      "package": "0603",
+      "jlcTierHint": "extended",
+      "specs": { "color": "green", "package": "0603" }
+    },
+    {
+      "partKey": "led-red-0603",
+      "lcscId": "C2286",
+      "roles": ["pwr_led_red", "led_red"],
+      "description": "Red 0603 SMD LED (KENTO KT-0603R)",
+      "value": "RED",
+      "package": "0603",
+      "jlcTierHint": "basic",
+      "specs": { "color": "red", "package": "0603" }
+    },
+    {
+      "partKey": "led-white-0603",
+      "lcscId": "C2290",
+      "roles": ["led_white"],
+      "description": "White 0603 SMD LED (KENTO KT-0603W)",
+      "value": "WHITE",
+      "package": "0603",
+      "jlcTierHint": "basic",
+      "specs": { "color": "white", "package": "0603" }
+    },
+    {
+      "partKey": "led-green-0805",
+      "lcscId": "C2297",
+      "roles": ["led_green_0805"],
+      "description": "Green 0805 SMD LED (KENTO KT-0805G)",
+      "value": "GREEN",
+      "package": "0805",
+      "jlcTierHint": "basic",
+      "specs": { "color": "green", "package": "0805" }
+    },
+    {
+      "partKey": "hdr-1x4-254",
+      "lcscId": "C124378",
+      "roles": ["output_header_4p", "header_1x4"],
+      "description": "2.54mm 1x4P vertical pin header",
+      "value": "HDR-1x4",
+      "package": "HDR-2.54-1x4",
+      "jlcTierHint": "extended",
+      "specs": { "pitchMm": 2.54, "pins": 4 }
+    },
+    {
+      "partKey": "hdr-1x3-254",
+      "lcscId": "C124376",
+      "roles": ["header_1x3"],
+      "description": "2.54mm 1x3P vertical pin header",
+      "value": "HDR-1x3",
+      "package": "HDR-2.54-1x3",
+      "jlcTierHint": "extended",
+      "specs": { "pitchMm": 2.54, "pins": 3 }
+    },
+    {
+      "partKey": "hdr-1x6-254",
+      "lcscId": "C124380",
+      "roles": ["header_1x6"],
+      "description": "2.54mm 1x6P vertical pin header",
+      "value": "HDR-1x6",
+      "package": "HDR-2.54-1x6",
+      "jlcTierHint": "extended",
+      "specs": { "pitchMm": 2.54, "pins": 6 }
+    }
+  ]
+}

@@ -10,7 +10,8 @@
     "build": "pnpm -r --if-present build",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "vitest run",
-    "test:unit": "vitest run packages/",
+    "test:unit": "vitest run --exclude '**/*.e2e.test.ts'",
+    "test:e2e:bench01": "vitest run packages/bridge/test/bridge.e2e.test.ts packages/catalog/test/catalog.e2e.test.ts",
     "clean": "pnpm -r --if-present clean"
   },
   "devDependencies": {
