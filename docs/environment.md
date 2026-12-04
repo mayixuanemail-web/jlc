@@ -1,0 +1,122 @@
+# 项目环境清单与变更记录 (`Environment Inventory`)
+
+> 本文档是本项目开发、运行与验证环境的**唯一事实来源（Single Source of Truth）**。凡在本机或远端节点 `mayx` 执行任何安装、升级、卸载、系统包变更、脚本/包装器修改或配置调整，均须同步更新本文档清单与文末变更记录。
+
+---
+
+## 1. 主机与存储拓扑
+
+| 节点 | 角色定位 | 硬件 / 系统规格 | 磁盘现状 | 说明 |
+| :--- | :--- | :--- | :--- | :--- |
+| **本机** | 控制与编辑节点 | 2 vCPU / ~1.9 GiB RAM（+ 2 GiB Swap） | `/` 49 GB（剩余 ~9.5 GB） | 仅做代码编辑、读取搜索、Git、GitHub 发布与轻量检查；**严禁运行重负载** |
+| **远端 `mayx`** | 主力算力与 EDA 节点 | Ubuntu 26.04.1 LTS (Resolute Raccoon) x86_64；AMD Ryzen 7 6800H（16 线程 / Radeon 680M）；14 GiB RAM（无 Swap） | ext4 `/` 22 GB（已用 ~9.0 GB / 剩余 ~12 GB） | 通过 `~/.ssh/config`（`Host mayx`）经 Tailscale 免密连接；承担所有依赖安装、构建、测试与 `lceda-pro` 运行 |
+
+- **源码真值与同步策略**：本地仓库根目录为 Git 与源码真值，GitHub 公开仓库为 `https://github.com/mayixuanemail-web/jlc`（分支 `main`）；通过 [`scripts/mayx.sh`](../scripts/mayx.sh) 的 `rsync --delete --exclude-from=.mayxignore` 同步至 `mayx:~/jlc`，重依赖（`node_modules/`、`.venv/` 等）仅保留在 `mayx`。
+
+---
+
+## 2. 本机环境清单
+
+| 组件 | 版本 / 状态 | 路径与配置说明 |
+| :--- | :--- | :--- |
+| `git` | `2.53.0` | `/usr/bin/git`；仓库本地配置提交身份，全局不存放明文凭据 |
+| `gh` | `2.106.1` | `~/.local/bin/gh`；已通过设备授权登录 `mayixuanemail-web` 并配置 `gh auth setup-git` |
+| `rsync` | `3.4.1` | `/usr/bin/rsync` |
+| `python3` | `3.14.4` | `/usr/bin/python3`（仅用于轻量脚本，重环境统一放 `mayx`） |
+| `node` | `v24.22.3` | `/usr/bin/node`（仅用于轻量工具，禁止本机 `npm install` / 构建） |
+| **SSH 复用** | Key Auth + ControlMaster | `~/.ssh/config` 定义 `Host mayx`，`ControlMaster auto`（`ControlPersist 10m`） |
+
+---
+
+## 3. 远端 `mayx` 环境清单
+
+### 3.1 嘉立创EDA专业版及内置 CLI (`lceda-pro`)
+
+| 项目 | 当前值 / 配置详情 |
+| :--- | :--- |
+| **版本与内核** | **`v4.1.123`**（`4.1.123.e61f456f`，Electron `36.3.1`），高于推荐使用基线 `v4.1.118+` |
+| **安装目录** | `~/.local/opt/lceda-pro`（官方 Linux x64 归档 SHA256 校验：`8528e56cec0ad2462c1d09811237a5722de74d47b3a96f1a5f0410367f57eabe`；`ldd` 共享库全部满足） |
+| **CLI 启动包装** | `~/.local/bin/lceda-pro`：自动设置 `ELECTRON_DISABLE_SANDBOX=1` 适配 Ubuntu 26.04 userns 限制；当 SSH 会话未设置 `DISPLAY` / `WAYLAND_DISPLAY` 时，自动通过 `xvfb-run -a -s "-screen 0 1280x800x24"` 提供虚拟 X11 并原样透传全部参数 |
+| **桌面入口** | `~/.local/share/applications/lceda-pro.desktop` |
+| **运行模式** | `HALF_OFFLINE` |
+| **已验证能力** | 离线命令（`--help`、`doctor`、`mode query`、`doc api`、`doc format`、`--mcp --help`）；无头桥接全链路（`Xvfb :99` + `lceda-pro --owner --disable-gpu --gtk-version=3` → `open --headless true` → `invoke` → `session close --destroy` → `stop`） |
+
+### 3.2 Node.js / JS 工具链
+
+| 工具 | 版本 | 路径 / 安装方式 |
+| :--- | :--- | :--- |
+| `node` | `v22.23.5` | `/usr/bin/node` |
+| `npm` | `10.9.9` | `/usr/bin/npm` |
+| `corepack` | `0.36.0` | `/usr/bin/corepack` |
+| `pnpm` | `12.26.0` | `~/.local/bin/pnpm`（经 `corepack enable --install-directory ~/.local/bin pnpm` 启用） |
+
+### 3.3 Python 工具链
+
+| 工具 | 版本 | 路径 / 说明 |
+| :--- | :--- | :--- |
+| `python3` | `3.14.4` | `/usr/bin/python3` |
+| `uv` / `uvx` | `0.13.12` | `~/.local/bin/uv`、`~/.local/bin/uvx` |
+| `python3.12` | `3.12.16` | `~/.local/bin/python3.12`（由 `uv` 托管） |
+
+### 3.4 系统包与基础工具
+
+| 工具 / 包 | 版本 | 路径 / 安装来源 |
+| :--- | :--- | :--- |
+| `xvfb` (`xvfb-run`) | `2:21.1.22-1ubuntu1.3` | `/usr/bin/xvfb-run`（`apt` 安装，提供无头 X11 显示） |
+| `libxss1` | `1:1.2.3-1build4` | `apt` 安装（Electron 运行时依赖） |
+| `tmux` | `3.6` | `/usr/bin/tmux`（`apt` 安装） |
+| `ripgrep` (`rg`) | `15.1.0` | `/usr/bin/rg`（`apt` 安装） |
+| `sqlite3` | `3.46.1` | `/usr/bin/sqlite3`（`apt` 安装，用于检查 `.eprj` / `.eprj2`） |
+| `git` / `rsync` / `jq` | `2.53.0` / `3.5.2` / 系统自带 | `/usr/bin/{git,rsync,jq}` |
+| 其他基础工具 | — | `gcc`、`g++`、`make`、`screen`、`curl`、`wget`、`unzip` |
+| **sudo 边界** | 受限免密 | 仅允许无密码执行 `sudo apt` / `sudo apt-get`（其余 `sudo` 命令仍需交互密码） |
+
+---
+
+## 4. 常用环境巡检、清理与无头桥接命令
+
+```bash
+# 1. 远端连通性、工具链、sudo apt 与磁盘全检
+./scripts/mayx.sh check
+
+# 2. 仅查看双端磁盘占用
+./scripts/mayx.sh df
+
+# 3. 清理远端 uv/npm 缓存（加 --all 连同清理 ~/jlc/.venv 与 ~/jlc/node_modules）
+./scripts/mayx.sh clean
+
+# 4. 离线查询 lceda-pro 内置 API 与格式文档（由包装脚本自动走 xvfb-run）
+./scripts/mayx.sh exec 'lceda-pro doc api --class-name SCH_SourceDocument'
+./scripts/mayx.sh exec 'lceda-pro doc format --class-name TMSchComponent'
+
+# 5. 持久无头桥接会话模式（需在同一 Xvfb 显示编号下启动 --owner，用完务必关闭会话并 stop）
+./scripts/mayx.sh exec '
+  Xvfb :99 -screen 0 1280x800x24 >/tmp/xvfb99.log 2>&1 &
+  DISPLAY=:99 ELECTRON_DISABLE_SANDBOX=1 "$HOME/.local/opt/lceda-pro/lceda-pro" --owner --disable-gpu --gtk-version=3 >/tmp/lceda-owner.log 2>&1 &
+  # 随后使用 DISPLAY=:99 lceda-pro doctor / open --headless true / invoke / session close --destroy / stop
+'
+```
+
+---
+
+## 5. 环境文档同步规范（强制）
+
+1. **何时更新**：每次在本机或 `mayx` 执行软件安装、升级、卸载、`apt` 装包、脚本或包装器修改、运行模式/目录变更后，**必须立即同步更新本文档**。
+2. **更新内容**：
+   - 更新第 1–3 节中受影响的磁盘余量、组件版本、路径或启动参数。
+   - 在第 6 节变更记录表格中追加一条按时间顺序的记录（注明时间、操作节点、变更内容与验证状态）。
+3. **脱敏与同步**：由于本仓库为公开仓库，严禁写入内网 IP、本机主机名、绝对家目录用户名路径、私钥文件名、sudoers 文件名或任何明文凭据；确认无误后执行 `./scripts/mayx.sh sync`。
+
+---
+
+## 6. 环境变更记录（Environment Change Log）
+
+| 日期时间 (+08:00) | 节点 | 变更内容 | 验证状态 |
+| :--- | :--- | :--- | :--- |
+| `2026-12-04 06:46` | 本机 & `mayx` | 建立专用 SSH 免密密钥与 `ControlMaster` 复用；在 `mayx` 配置受限免密 `sudo apt/apt-get`；初始化仓库并创建 `AGENTS.md`、`.agents/skills/mayx-remote/SKILL.md`、`scripts/mayx.sh`、`.gitignore`、`.mayxignore` | 通过（`mayx.sh check`/`sync`/`run`/`pull`/`df` 与隐私审计全过） |
+| `2026-12-04 08:47` | 本机 | 脱敏仓库配置；在本机 `~/.local/bin/gh` 安装 `gh 2.106.1` 并授权 `mayixuanemail-web`；创建并推送公开 GitHub 仓库 `mayixuanemail-web/jlc`（`main`） | 通过（初始提交 `582084b` 已推送且隐私审计通过） |
+| `2026-12-04 08:54` | 本机 & `mayx` | 整理 `JLCEDACli` 与 `.eprj3` 官方特性形成基线文档 `docs/jlceda-cli-eprj3-reference.md` 并同步至 `mayx` | 通过（隐私审计与 `mayx.sh sync` 通过） |
+| `2026-12-04 09:11` | `mayx` | 通过 `apt` 安装 `xvfb`、`libxss1`、`tmux`、`ripgrep`、`sqlite3`；经 Corepack 启用 `pnpm 12.26.0`；下载校验并安装 `lceda-pro v4.1.123` 至 `~/.local/opt/lceda-pro`，配置 `~/.local/bin/lceda-pro` 无头启动包装与 `.desktop` 入口 | 通过（离线 CLI、`doc api/format`、`Xvfb :99` 无头桥接 `open`/`invoke`/`close`/`stop` 全链路通过，无残留进程） |
+| `2026-12-04 09:24` | 本机 & `mayx` | 新建 `docs/environment.md`；在 `AGENTS.md` 与 `mayx-remote/SKILL.md` 中固化“变更后强制同步环境文档”规则，并扩展 `scripts/mayx.sh check` 工具链巡检清单 | 通过（`mayx.sh check`/`sync` 与隐私审计全过） |
+| `2026-12-04 11:18` | 本机 & `mayx` | 落盘 `docs/development-plan.md`；初始化 pnpm Monorepo（`pnpm-workspace.yaml`、`package.json`、`tsconfig.base.json`、`vitest.config.ts`）、`@jlc/ir` 与 `bench-01-usbc-ldo` 基准夹具；在 `mayx` 安装依赖（`typescript`、`vitest`、`tsx`、`@types/node`、`zod`、`yaml` 及 `esbuild` `allowBuilds`）并同步 `pnpm-lock.yaml` 与 `.mayxignore`（`*.tsbuildinfo`） | 通过（`--frozen-lockfile`、`pnpm -r build`、`pnpm -r typecheck`、`vitest` 25/25 全绿） |
+| `2026-12-04 11:38` | 本机 & `mayx` | 完成 M0 整改：补齐 `benchmarks/bench-01-usbc-ldo/{circuit.ir.json,pcb.ir.json}` 构成完整 4 文件基准链；将 `packages/ir/test/` 扩充至 32/32 规则码与 5/5 意图类型全覆盖；落盘独立验收报告 `docs/milestones/m0-acceptance.md` | 通过（`--frozen-lockfile`、`pnpm -r build`、`pnpm -r typecheck`、`vitest --reporter=verbose` 26/26 全绿） |

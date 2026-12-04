@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0.0",
+  "projectName": "bench-01-usbc-ldo",
+  "circuitSha256": "8beb45f6ff3e93ba607af96070340028f825fc1821e1fb1229b3dfa5a621e603",
+  "board": {
+    "layers": 2,
+    "widthMm": 35,
+    "heightMm": 22,
+    "cornerRadiusMm": 1,
+    "mountingHoles": [
+      { "xMm": 18, "yMm": 3, "drillMm": 2.2 },
+      { "xMm": 18, "yMm": 19, "drillMm": 2.2 }
+    ]
+  },
+  "placements": [
+    { "strategy": "edge_anchor", "ref": "J1", "edge": "west", "offsetMm": 11, "insetMm": 0, "rotationDeg": 0, "layer": "top" },
+    { "strategy": "near_component", "ref": "R1", "anchorRef": "J1", "dxMm": 6, "dyMm": -4, "rotationDeg": 0, "layer": "top" },
+    { "strategy": "near_component", "ref": "R2", "anchorRef": "J1", "dxMm": 6, "dyMm": 4, "rotationDeg": 0, "layer": "top" },
+    { "strategy": "absolute", "ref": "U1", "xMm": 18, "yMm": 11, "rotationDeg": 0, "layer": "top" },
+    { "strategy": "near_component", "ref": "C1", "anchorRef": "U1", "dxMm": -5, "dyMm": -2, "rotationDeg": 0, "layer": "top" },
+    { "strategy": "near_component", "ref": "C2", "anchorRef": "U1", "dxMm": -5, "dyMm": 2, "rotationDeg": 0, "layer": "top" },
+    { "strategy": "near_component", "ref": "C3", "anchorRef": "U1", "dxMm": 5, "dyMm": -2, "rotationDeg": 0, "layer": "top" },
+    { "strategy": "near_component", "ref": "C4", "anchorRef": "U1", "dxMm": 5, "dyMm": 2, "rotationDeg": 0, "layer": "top" },
+    { "strategy": "near_component", "ref": "R3", "anchorRef": "H1", "dxMm": -4, "dyMm": -3, "rotationDeg": 0, "layer": "top" },
+    { "strategy": "near_component", "ref": "D1", "anchorRef": "R3", "dxMm": 0, "dyMm": 3, "rotationDeg": 0, "layer": "top" },
+    { "strategy": "edge_anchor", "ref": "H1", "edge": "east", "offsetMm": 11, "insetMm": 2.5, "rotationDeg": 0, "layer": "top" }
+  ],
+  "netClasses": [
+    { "name": "PWR", "nets": ["VBUS", "3V3", "GND"], "traceWidthMil": 20, "priority": 20 },
+    { "name": "SIG", "nets": ["CC1", "CC2", "LED_A"], "traceWidthMil": 8, "priority": 10 }
+  ],
+  "pours": [
+    { "net": "GND", "layer": "bottom", "clearanceFromEdgeMil": 12, "thermalRelief": true }
+  ]
+}

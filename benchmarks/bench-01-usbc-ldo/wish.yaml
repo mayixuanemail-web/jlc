@@ -1,0 +1,19 @@
+schemaVersion: "1.0.0"
+projectName: "bench-01-usbc-ldo"
+title: "USB-C 5V to 3.3V LDO Power Module"
+prompt: >
+  Design a compact 2-layer USB-C 5V to 3.3V regulated power supply module
+  for breadboard and embedded bring-up use. Include USB-C 16-pin receptacle with
+  dual 5.1k CC1/CC2 pulldown resistors, a 3.3V LDO regulator, 10uF + 100nF
+  input and output decoupling capacitors, a green 3.3V power indicator LED with
+  1k current-limiting resistor, and a 2.54mm 1x4P output pin header (VBUS, 3V3,
+  GND, GND).
+constraints:
+  - "2-layer FR4 board, 35mm x 22mm, JLCPCB standard 2-layer rules"
+  - "USB-C receptacle on west edge, 2.54mm header on east edge"
+  - "Prefer JLCPCB SMT basic parts"
+  - "Maximum 40 components, low-voltage DC <= 5.5V"
+targetApps:
+  - "Embedded benchtop power rail"
+  - "Breadboard 3.3V / 5V adapter"
+notes: "V1 golden single-board end-to-end benchmark."

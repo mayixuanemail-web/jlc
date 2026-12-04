@@ -24,6 +24,7 @@ build/
 .vite/
 .cache/
 coverage/
+*.tsbuildinfo
 
 # Local secrets (do not sync accidentally; .env.example is NOT excluded)
 .env

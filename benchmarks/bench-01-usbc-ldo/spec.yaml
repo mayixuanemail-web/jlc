@@ -1,0 +1,118 @@
+schemaVersion: "1.0.0"
+projectName: "bench-01-usbc-ldo"
+title: "USB-C 5V to 3.3V LDO Power Module"
+summary: >
+  2-layer 35x22mm USB-C 5V input to 3.3V LDO regulated power module with CC1/CC2
+  5.1k pulldown resistors, input/output decoupling, green 3.3V LED indicator,
+  and 1x4P 2.54mm output header.
+estimatedComponentCount: 11
+maxVoltageV: 5.5
+isAcMains: false
+featureTags:
+  - "power_module"
+  - "usbc_power"
+  - "ldo_3v3"
+board:
+  layers: 2
+  widthMm: 35
+  heightMm: 22
+  cornerRadiusMm: 1
+  mountingHoles:
+    - xMm: 18
+      yMm: 3
+      drillMm: 2.2
+    - xMm: 18
+      yMm: 19
+      drillMm: 2.2
+manufacturing:
+  fab: "jlc_standard_2layer"
+  minTraceMil: 6
+  minClearanceMil: 6
+  minDrillMil: 12
+  minAnnularRingMil: 4
+  copperToEdgeMil: 12
+powerRails:
+  - name: "VBUS"
+    nominalVoltageV: 5.0
+    maxVoltageV: 5.5
+    maxCurrentMa: 1000
+    source: "input"
+    description: "USB Type-C 5V bus input"
+  - name: "3V3"
+    nominalVoltageV: 3.3
+    maxVoltageV: 3.6
+    maxCurrentMa: 800
+    source: "regulated"
+    description: "Regulated 3.3V LDO output"
+  - name: "GND"
+    nominalVoltageV: 0
+    maxVoltageV: 0
+    maxCurrentMa: 1000
+    source: "ground"
+    description: "Common ground reference"
+interfaces:
+  - id: "usb_in"
+    kind: "usbc"
+    preferredEdge: "west"
+    signals: ["VBUS", "GND"]
+    notes: "16-pin USB Type-C receptacle with 5.1k CC1/CC2 pulldowns"
+  - id: "pwr_out"
+    kind: "header"
+    preferredEdge: "east"
+    signals: ["VBUS", "3V3", "GND"]
+    notes: "2.54mm 1x4P pin header (VBUS, 3V3, GND, GND)"
+  - id: "pwr_led"
+    kind: "led"
+    signals: ["3V3", "GND"]
+    notes: "Green 0603 LED indicating 3V3 rail"
+bomRequirements:
+  - role: "usbc_receptacle"
+    description: "USB Type-C 16P mid-mount/SMD receptacle"
+    count: 1
+    specs:
+      pins: 16
+  - role: "cc_pulldown_resistor"
+    description: "5.1k ohm 0603 1% resistor for USB-C CC1/CC2"
+    count: 2
+    specs:
+      ohms: 5100
+      package: "0603"
+  - role: "ldo_3v3"
+    description: "3.3V fixed output LDO regulator (e.g. AMS1117-3.3)"
+    count: 1
+    specs:
+      outputVoltageV: 3.3
+  - role: "bulk_cap_10uf"
+    description: "10uF 0805 ceramic capacitor for LDO input/output"
+    count: 2
+    specs:
+      capacitance: "10uF"
+      package: "0805"
+  - role: "decouple_cap_100nf"
+    description: "100nF 0603 ceramic capacitor for LDO decoupling"
+    count: 2
+    specs:
+      capacitance: "100nF"
+      package: "0603"
+  - role: "pwr_led_green"
+    description: "0603 green SMD indicator LED"
+    count: 1
+    specs:
+      color: "green"
+      package: "0603"
+  - role: "led_resistor_1k"
+    description: "1k ohm 0603 current-limiting resistor for LED"
+    count: 1
+    specs:
+      ohms: 1000
+      package: "0603"
+  - role: "output_header_4p"
+    description: "2.54mm 1x4P vertical pin header"
+    count: 1
+    specs:
+      pitchMm: 2.54
+      pins: 4
+acceptanceNotes:
+  - "Zero unrouted ratlines and zero offline/client DRC errors"
+  - "USB-C connector aligned to west board edge; 1x4 header aligned to east edge"
+  - "Bottom layer GND copper pour with thermal relief and >=12 mil edge clearance"
