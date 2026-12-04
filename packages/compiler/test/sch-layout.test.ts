@@ -514,7 +514,7 @@ describe('@jlc/compiler schematic layout planner & error taxonomy', () => {
       pcbUuid: 'pcb-1',
     };
     await expect(new LcedaUltraFastRouter().route(dummyReq)).rejects.toMatchObject({
-      code: 'ROUTER_NOT_IMPLEMENTED',
+      code: 'PCB_ROUTING_FAILED',
     });
     await expect(new SpecctraExternalRouter().route(dummyReq)).rejects.toMatchObject({
       code: 'ROUTER_NOT_IMPLEMENTED',

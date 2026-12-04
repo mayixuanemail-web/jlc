@@ -4,8 +4,10 @@ import { basename, join, resolve } from 'node:path';
 import type { PinElectricalType } from '@jlc/ir';
 import {
   LAYER_CODE,
+  bboxContainsBBox,
   coerceBool,
   decodeComplexPolygon,
+  pointInPolygon,
   pointsBBox,
   rotateBBox,
   transformPoint,
@@ -24,6 +26,7 @@ import type {
   PcbDocModel,
   PcbLayerDef,
   PcbPourModel,
+  PcbPourRegion,
   PcbResolvedPad,
   PcbStringModel,
   PcbTrackModel,
@@ -198,6 +201,50 @@ function extractDeviceDoc(doc: ResolvedDoc): DeviceDoc {
   return { uuid: doc.uuid, title, attributes };
 }
 
+function rotatedExtent(
+  widthMil: number,
+  heightMil: number,
+  angleDeg: number,
+): { widthMil: number; heightMil: number } {
+  const rad = (angleDeg * Math.PI) / 180;
+  const rawCos = Math.cos(rad);
+  const rawSin = Math.sin(rad);
+  const cos = Math.abs(rawCos) < 1e-12 ? 0 : Math.abs(rawCos);
+  const sin = Math.abs(rawSin) < 1e-12 ? 0 : Math.abs(rawSin);
+  return {
+    widthMil: widthMil * cos + heightMil * sin,
+    heightMil: widthMil * sin + heightMil * cos,
+  };
+}
+
+function parsePadHole(p: Record<string, unknown>): {
+  holeType: string;
+  holeWidthMil: number;
+  holeHeightMil: number;
+  holeRotation: number;
+  holeDiameterMil: number;
+} {
+  const hole = parseJsonObjectSafe(p.hole) ?? {};
+  const holeType = typeof hole.holeType === 'string' ? hole.holeType.toUpperCase() : 'ROUND';
+  const rawW = Number(hole.width ?? hole.diameter ?? 0);
+  const rawH = Number(hole.height ?? hole.diameter ?? rawW);
+  const holeWidthMil = Number.isFinite(rawW) && rawW > 0 ? rawW : 0;
+  const holeHeightMil = Number.isFinite(rawH) && rawH > 0 ? rawH : 0;
+  const rawRot = Number(hole.rotation ?? p.relativeAngle ?? 0);
+  const holeRotation = Number.isFinite(rawRot) ? rawRot : 0;
+  const holeDiameterMil =
+    holeWidthMil > 0 && holeHeightMil > 0
+      ? Math.min(holeWidthMil, holeHeightMil)
+      : Math.max(holeWidthMil, holeHeightMil);
+  return {
+    holeType,
+    holeWidthMil,
+    holeHeightMil,
+    holeRotation,
+    holeDiameterMil,
+  };
+}
+
 function extractFootprintDoc(doc: ResolvedDoc): FootprintDoc {
   const meta = doc.byType.get('META')?.[0]?.payload ?? {};
   const title = typeof meta.title === 'string' ? meta.title : '';
@@ -212,9 +259,15 @@ function extractFootprintDoc(doc: ResolvedDoc): FootprintDoc {
     const defaultPad = parseJsonObjectSafe(p.defaultPad) ?? {};
     const widthMil = Number(defaultPad.width ?? p.width ?? 20);
     const heightMil = Number(defaultPad.height ?? p.height ?? 20);
-    const shapeType = typeof defaultPad.shapeType === 'string' ? defaultPad.shapeType : 'RECT';
-    const hole = parseJsonObjectSafe(p.hole) ?? {};
-    const holeDiameterMil = Number(hole.width ?? hole.diameter ?? 0);
+    const rawPadRot = Number(p.padAngle ?? p.rotation ?? 0);
+    const rotation = Number.isFinite(rawPadRot) ? rawPadRot : 0;
+    const shapeType =
+      typeof defaultPad.padType === 'string'
+        ? defaultPad.padType
+        : typeof defaultPad.shapeType === 'string'
+          ? defaultPad.shapeType
+          : 'RECT';
+    const holeInfo = parsePadHole(p);
     const plated = coerceBool(p.plated, true);
     const padNumber = typeof p.num === 'string' ? p.num : padRec.id;
 
@@ -235,16 +288,22 @@ function extractFootprintDoc(doc: ResolvedDoc): FootprintDoc {
       layerId,
       widthMil,
       heightMil,
+      rotation,
       shapeType,
       plated,
-      holeDiameterMil,
+      holeDiameterMil: holeInfo.holeDiameterMil,
+      holeType: holeInfo.holeType,
+      holeWidthMil: holeInfo.holeWidthMil,
+      holeHeightMil: holeInfo.holeHeightMil,
+      holeRotation: holeInfo.holeRotation,
       topSolderExpansion,
       bottomSolderExpansion,
     });
 
+    const fpExtent = rotatedExtent(widthMil, heightMil, rotation);
     pts.push(
-      { x: localX - widthMil / 2, y: localY - heightMil / 2 },
-      { x: localX + widthMil / 2, y: localY + heightMil / 2 },
+      { x: localX - fpExtent.widthMil / 2, y: localY - fpExtent.heightMil / 2 },
+      { x: localX + fpExtent.widthMil / 2, y: localY + fpExtent.heightMil / 2 },
     );
   }
 
@@ -755,6 +814,88 @@ function parseKeyedId(id: string): string[] | null {
   return null;
 }
 
+function polygonAbsArea(ring: Point2D[]): number {
+  if (ring.length < 3) return 0;
+  let area2 = 0;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const p1 = ring[j]!;
+    const p2 = ring[i]!;
+    area2 += p1.x * p2.y - p2.x * p1.y;
+  }
+  return Math.abs(area2) / 2;
+}
+
+/**
+ * Classify decoded rings from a single `POURED.pourFill` entry into outer islands and nested holes.
+ * Preserves `[outer, ...holes]` for standard single-island complex polygons while also handling
+ * multiple outer islands or out-of-order rings via area + containment parity.
+ */
+function classifyPourRegions(rings: Point2D[][]): PcbPourRegion[] {
+  if (rings.length === 0) return [];
+  if (rings.length === 1) {
+    return [{ outer: rings[0]!, holes: [] }];
+  }
+
+  interface RingNode {
+    ring: Point2D[];
+    absArea: number;
+    bbox: BBox2D;
+    parentIdx: number | null;
+    depth: number;
+  }
+
+  const nodes: RingNode[] = rings
+    .map((ring) => ({
+      ring,
+      absArea: polygonAbsArea(ring),
+      bbox: pointsBBox(ring),
+      parentIdx: null,
+      depth: 0,
+    }))
+    .filter((n) => n.absArea > 1e-6)
+    .sort((a, b) => b.absArea - a.absArea);
+
+  if (nodes.length === 0) return [];
+
+  for (let i = 0; i < nodes.length; i++) {
+    const child = nodes[i]!;
+    for (let j = i - 1; j >= 0; j--) {
+      const candidate = nodes[j]!;
+      if (candidate.absArea <= child.absArea + 1e-6) continue;
+      if (!bboxContainsBBox(candidate.bbox, child.bbox, 1e-3)) continue;
+      if (child.ring.every((pt) => pointInPolygon(pt, candidate.ring))) {
+        child.parentIdx = j;
+        child.depth = candidate.depth + 1;
+        break;
+      }
+    }
+  }
+
+  const regions: PcbPourRegion[] = [];
+  const regionByNodeIdx = new Map<number, PcbPourRegion>();
+
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i]!;
+    if (node.depth % 2 === 0) {
+      const region: PcbPourRegion = { outer: node.ring, holes: [] };
+      regions.push(region);
+      regionByNodeIdx.set(i, region);
+    }
+  }
+
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i]!;
+    if (node.depth % 2 === 1 && node.parentIdx !== null) {
+      const parentRegion = regionByNodeIdx.get(node.parentIdx);
+      if (parentRegion) {
+        parentRegion.holes.push(node.ring);
+      }
+    }
+  }
+
+  return regions;
+}
+
 function loadPcbFile(filePath: string, title: string, text: string): PcbDocModel {
   const parsed = parseLineLog(text, filePath);
   const docs = parsed.docs.map(resolveEmbeddedDoc);
@@ -911,6 +1052,9 @@ function loadPcbFile(filePath: string, title: string, text: string): PcbDocModel
       } else if (mirror && padDef.layerId === LAYER_CODE.BOTTOM) {
         worldPadLayer = LAYER_CODE.TOP;
       }
+      const padRotation = padDef.rotation ?? 0;
+      const totalAngle = (mirror ? -padRotation : padRotation) + angle;
+      const worldExtent = rotatedExtent(padDef.widthMil, padDef.heightMil, totalAngle);
       const resolvedPad: PcbResolvedPad = {
         id: `${compRec.id}${padDef.localId}`,
         componentId: compRec.id,
@@ -921,10 +1065,17 @@ function loadPcbFile(filePath: string, title: string, text: string): PcbDocModel
         layerId: worldPadLayer,
         x: worldPos.x,
         y: worldPos.y,
-        widthMil: padDef.widthMil,
-        heightMil: padDef.heightMil,
+        widthMil: worldExtent.widthMil,
+        heightMil: worldExtent.heightMil,
+        localWidthMil: padDef.widthMil,
+        localHeightMil: padDef.heightMil,
+        rotation: totalAngle,
         plated: padDef.plated,
         holeDiameterMil: padDef.holeDiameterMil,
+        holeType: padDef.holeType,
+        holeWidthMil: padDef.holeWidthMil,
+        holeHeightMil: padDef.holeHeightMil,
+        holeRotation: padDef.holeRotation,
         topSolderExpansion: padDef.topSolderExpansion,
         bottomSolderExpansion: padDef.bottomSolderExpansion,
       };
@@ -958,7 +1109,12 @@ function loadPcbFile(filePath: string, title: string, text: string): PcbDocModel
   for (const padRec of mainDoc?.byType.get('PAD') ?? []) {
     const p = padRec.payload;
     const defaultPad = parseJsonObjectSafe(p.defaultPad) ?? {};
-    const hole = parseJsonObjectSafe(p.hole) ?? {};
+    const localWidthMil = Number(defaultPad.width ?? p.width ?? 20);
+    const localHeightMil = Number(defaultPad.height ?? p.height ?? 20);
+    const rawPadRot = Number(p.padAngle ?? p.rotation ?? 0);
+    const rotation = Number.isFinite(rawPadRot) ? rawPadRot : 0;
+    const worldExtent = rotatedExtent(localWidthMil, localHeightMil, rotation);
+    const holeInfo = parsePadHole(p);
     const pad: PcbResolvedPad = {
       id: padRec.id,
       componentId: '',
@@ -969,10 +1125,17 @@ function loadPcbFile(filePath: string, title: string, text: string): PcbDocModel
       layerId: Number(p.layerId ?? LAYER_CODE.TOP),
       x: Number(p.centerX ?? 0),
       y: Number(p.centerY ?? 0),
-      widthMil: Number(defaultPad.width ?? 20),
-      heightMil: Number(defaultPad.height ?? 20),
+      widthMil: worldExtent.widthMil,
+      heightMil: worldExtent.heightMil,
+      localWidthMil,
+      localHeightMil,
+      rotation,
       plated: coerceBool(p.plated, true),
-      holeDiameterMil: Number(hole.width ?? hole.diameter ?? 0),
+      holeDiameterMil: holeInfo.holeDiameterMil,
+      holeType: holeInfo.holeType,
+      holeWidthMil: holeInfo.holeWidthMil,
+      holeHeightMil: holeInfo.holeHeightMil,
+      holeRotation: holeInfo.holeRotation,
       topSolderExpansion:
         p.topSolderExpansion === null || p.topSolderExpansion === undefined
           ? null
@@ -1019,29 +1182,34 @@ function loadPcbFile(filePath: string, title: string, text: string): PcbDocModel
     });
   }
 
-  const pouredMap = new Map<string, Point2D[][]>();
+  const pouredMap = new Map<string, { polys: Point2D[][]; regions: PcbPourRegion[] }>();
   for (const pd of mainDoc?.byType.get('POURED') ?? []) {
     const idParts = parseKeyedId(pd.id);
     const pourId = idParts?.[1] ?? pd.id;
     const fills = Array.isArray(pd.payload.pourFill) ? pd.payload.pourFill : [];
     const polys: Point2D[][] = [];
+    const regions: PcbPourRegion[] = [];
     for (const f of fills) {
       const obj = parseJsonObjectSafe(f);
       if (obj) {
-        polys.push(...decodeComplexPolygon(obj.path));
+        const rings = decodeComplexPolygon(obj.path);
+        polys.push(...rings);
+        regions.push(...classifyPourRegions(rings));
       }
     }
-    pouredMap.set(pourId, polys);
+    pouredMap.set(pourId, { polys, regions });
   }
 
   const pours: PcbPourModel[] = [];
   for (const pour of mainDoc?.byType.get('POUR') ?? []) {
+    const poured = pouredMap.get(pour.id);
     pours.push({
       id: pour.id,
       netName: typeof pour.payload.netName === 'string' ? pour.payload.netName : '',
       layerId: Number(pour.payload.layerId ?? LAYER_CODE.BOTTOM),
       outline: decodeComplexPolygon(pour.payload.path),
-      filledPolygons: pouredMap.get(pour.id) ?? [],
+      filledPolygons: poured?.polys ?? [],
+      filledRegions: poured?.regions ?? [],
     });
   }
 

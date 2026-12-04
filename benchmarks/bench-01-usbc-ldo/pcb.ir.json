@@ -27,7 +27,7 @@
       "edge": "west",
       "offsetMm": 11,
       "insetMm": 0,
-      "rotationDeg": 0,
+      "rotationDeg": 270,
       "layer": "top"
     },
     {
@@ -116,7 +116,7 @@
       "edge": "east",
       "offsetMm": 11,
       "insetMm": 2.5,
-      "rotationDeg": 0,
+      "rotationDeg": 90,
       "layer": "top"
     }
   ],

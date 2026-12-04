@@ -62,9 +62,14 @@ export interface FootprintPadDef {
   layerId: number;
   widthMil: number;
   heightMil: number;
+  rotation?: number;
   shapeType: string;
   plated: boolean;
   holeDiameterMil: number;
+  holeType?: string;
+  holeWidthMil?: number;
+  holeHeightMil?: number;
+  holeRotation?: number;
   topSolderExpansion: number | null;
   bottomSolderExpansion: number | null;
 }
@@ -190,8 +195,15 @@ export interface PcbResolvedPad {
   y: number;
   widthMil: number;
   heightMil: number;
+  localWidthMil?: number;
+  localHeightMil?: number;
+  rotation?: number;
   plated: boolean;
   holeDiameterMil: number;
+  holeType?: string;
+  holeWidthMil?: number;
+  holeHeightMil?: number;
+  holeRotation?: number;
   topSolderExpansion: number | null;
   bottomSolderExpansion: number | null;
 }
@@ -232,12 +244,18 @@ export interface PcbViaModel {
   bottomSolderExpansion: number | null;
 }
 
+export interface PcbPourRegion {
+  outer: Point2D[];
+  holes: Point2D[][];
+}
+
 export interface PcbPourModel {
   id: string;
   netName: string;
   layerId: number;
   outline: Point2D[][];
   filledPolygons: Point2D[][];
+  filledRegions?: Array<{ outer: Point2D[]; holes: Point2D[][] }>;
 }
 
 export interface PcbStringModel {
