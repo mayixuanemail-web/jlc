@@ -49,6 +49,12 @@ Notes:
 - `run` invokes `rsync -az --delete --exclude-from=.mayxignore`, keeping remote `node_modules/` and `.venv/` intact while mirroring deleted source files.
 - Remote commands automatically load `$HOME/.local/bin` (`lceda-pro`, `pnpm`, `uv`, `uvx`, `python3.12`) and run inside `~/jlc`.
 
+### pnpm 12 Workspace, Lockfile & Vitest Conventions on `mayx`
+
+- **Pull `pnpm-lock.yaml` back locally after dependency changes**: Because `pnpm install` runs remotely on `mayx`, immediately run `./scripts/mayx.sh pull pnpm-lock.yaml` after adding or updating packages; otherwise the next `mayx.sh run` (`rsync --delete`) deletes the remote lockfile. Always verify clean reproducibility with `pnpm install --frozen-lockfile`.
+- **`pnpm 12` build-script approval (`ERR_PNPM_IGNORED_BUILDS`)**: `pnpm 12` blocks postinstall scripts (e.g. `esbuild`) by default. Approve required packages on `mayx` (`pnpm approve-builds -y <pkg>`) and mirror the resulting `allowBuilds:` entry into local `pnpm-workspace.yaml` so `sync` preserves it.
+- **Per-test verbose Vitest output**: `pnpm test -- --reporter=verbose` can forward `--` literally and hide individual test lines. Run `pnpm exec vitest run --reporter=verbose` directly when capturing acceptance evidence.
+
 ---
 
 ## 3. Execute Without Re-Syncing (`exec`)
@@ -152,3 +158,4 @@ Reclaim space on `mayx`:
 `mayx` installs `lceda-pro` (`v4.1.123`) under `~/.local/opt/lceda-pro` with a wrapper at `~/.local/bin/lceda-pro`:
 - **Offline CLI commands** (`--help`, `doctor`, `mode query`, `doc api`, `doc format`, `format validate`): run bare `lceda-pro ...` via `./scripts/mayx.sh exec`. The wrapper automatically sets `ELECTRON_DISABLE_SANDBOX=1` and wraps with `xvfb-run` when `DISPLAY`/`WAYLAND_DISPLAY` are unset.
 - **Persistent bridge / session invocations** (`open --headless true`, `invoke`, `--mcp`): start a persistent `Xvfb` display (e.g., `:99`) and `lceda-pro --owner --disable-gpu --gtk-version=3` under that same `DISPLAY` (do NOT pass `--no-sandbox` before CLI subcommands, as `lceda-pro` treats it as an unknown command). Always close created sessions (`session close --session <id> --destroy`) and run `lceda-pro stop` when finished so no stray Electron processes remain.
+- **Strict `stdout`/`stderr` separation**: Headless Electron prints Chromium GPU init errors (`Exiting GPU process due to errors during initialization`) to `stderr` on every call. Always parse JSON envelopes from `stdout` only and keep `stderr` separate.

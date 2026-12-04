@@ -32,8 +32,14 @@
 - **Sync [`docs/environment.md`](./docs/environment.md) after EVERY environment change**: Whenever installing, upgrading, or removing packages (`apt`, `uv`, `npm`, `pnpm`, or desktop/CLI binaries), modifying wrapper scripts/configs, or changing toolchains on either host, immediately update the inventory tables and append a timestamped entry to the Environment Change Log in [`docs/environment.md`](./docs/environment.md).
 - **Public-repo privacy audit**: Keep all committed docs free of internal IPs, local hostnames, absolute home paths, private key filenames, sudoers filenames, or secrets, then sync the workspace via `./scripts/mayx.sh sync`.
 
+## Milestone Acceptance & Archival (Mandatory)
+
+- **No partial milestone claims**: Before submitting any milestone (`M0`–`M5`) for acceptance, verify every planned file in [`docs/development-plan.md`](./docs/development-plan.md) exists on disk (never leave planned benchmark/IR fixtures inline in tests), enumerate every rule/error code in source to confirm 100% direct test coverage, and write a standalone privacy-sanitized acceptance record at `docs/milestones/m<N>-acceptance.md` with verbatim `mayx` command and verbose test evidence.
+- **Standardized delivery & Git archival**: Load and follow [`.agents/skills/milestone-acceptance/SKILL.md`](./.agents/skills/milestone-acceptance/SKILL.md) when preparing milestone acceptance reports or archiving accepted milestones to Git (`m<N>-accepted` annotated tag).
+
 ## Remote Operations & Baseline References
 
 - Load and follow [`.agents/skills/mayx-remote/SKILL.md`](./.agents/skills/mayx-remote/SKILL.md) whenever executing remote commands, syncing changes, pulling build artifacts, installing system dependencies, or troubleshooting `mayx` connectivity.
+- Development roadmap & milestone exit criteria: [`docs/development-plan.md`](./docs/development-plan.md).
 - Current host/software inventory & change log: [`docs/environment.md`](./docs/environment.md).
 - `JLCEDACli` & `.eprj3` technical baseline: [`docs/jlceda-cli-eprj3-reference.md`](./docs/jlceda-cli-eprj3-reference.md).
