@@ -1,0 +1,33 @@
+# VCS & local-only metadata
+.git/
+
+# Heavy dependency directories (managed exclusively on mayx)
+node_modules/
+.venv/
+venv/
+env/
+
+# Language caches & build artifacts (generated on mayx)
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+.next/
+.nuxt/
+.turbo/
+.vite/
+.cache/
+coverage/
+
+# Local secrets (do not sync accidentally; .env.example is NOT excluded)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key

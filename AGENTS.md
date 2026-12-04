@@ -1,0 +1,32 @@
+# Project Workspace Rules (`jlc`)
+
+## Compute & Storage Topology
+
+- **Local host**: 2 vCPU / ~2 GiB RAM / ~9.6 GB free disk — **code editing, reading, searching, Git, and lightweight checks ONLY**.
+- **Remote workstation (SSH alias `mayx` via `~/.ssh/config`, workspace `~/jlc`)**: AMD Ryzen 7 6800H (16 threads) / 14 GiB RAM / ext4 ~13 GB free — **ALL heavy compute, dependency management, builds, tests, and servers**.
+- **Source of Truth**: The local repo root holds the canonical source code and `.git`. Remote `mayx:~/jlc` receives synced source via `rsync` and keeps heavy dependency trees (`node_modules/`, `.venv/`).
+
+## Hard Resource Red-Lines
+
+1. **NEVER run heavy workloads locally**:
+   - Prohibited on the local 2v2G machine: `uv sync`, `pip install`, `npm install`, `npm ci`, `pnpm install`, frontend/backend builds (`vite`, `next`, `tsc`, `webpack`, C/C++/Rust compilation), full test suites, large-tree linters, or dev servers.
+   - Always offload them to `mayx` via `./scripts/mayx.sh run ...` (sync + exec) or `./scripts/mayx.sh exec ...`.
+2. **Fail-fast offline policy**:
+   - `mayx` is a dual-boot personal workstation and may sleep or switch OS.
+   - If `./scripts/mayx.sh` fails to reach `mayx` after automatic SSH socket recovery, **STOP immediately and inform the user**. **NEVER** fall back to running heavy dependencies, builds, or tests locally.
+
+## Permissions & Disk Hygiene
+
+- **Passwordless `apt` on `mayx`**: `mayx` grants passwordless `sudo apt` / `sudo apt-get` (and ONLY `apt`/`apt-get`) via a restricted sudoers policy. Install required system packages on `mayx` via `./scripts/mayx.sh exec "sudo apt-get update && sudo apt-get install -y <pkg>"` without prompting the user.
+- **Tight disk budgets on both hosts** (local ~9.6 GB free, `mayx` ~13 GB free):
+  - Never pull `node_modules/`, `.venv/`, `venv/`, or `.git/` back to local.
+  - Check `./scripts/mayx.sh df` before installing large dependencies.
+  - Run `./scripts/mayx.sh clean` (or `--all` to also wipe remote `.venv`/`node_modules`) when `mayx` free space drops low.
+
+## Security
+
+- **Zero plaintext secrets in repo**: Never store SSH passwords, tokens, or private keys in project files or scripts. SSH authentication uses `~/.ssh/config` (`Host mayx`) key auth.
+
+## Remote Operations Reference
+
+- Load and follow [`.agents/skills/mayx-remote/SKILL.md`](./.agents/skills/mayx-remote/SKILL.md) whenever executing remote commands, syncing changes, pulling build artifacts, installing system dependencies, or troubleshooting `mayx` connectivity.
