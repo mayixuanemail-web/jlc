@@ -21,8 +21,6 @@
 - [V1 安全围栏](#v1-安全围栏)
 - [黄金验收基准 `bench-01-usbc-ldo`](#黄金验收基准-bench-01-usbc-ldo)
 - [Monorepo 结构](#monorepo-结构)
-- [测试](#测试)
-- [环境与计算拓扑](#环境与计算拓扑)
 - [文档导航](#文档导航)
 
 ---
@@ -37,22 +35,9 @@
 | pnpm | `12`（`packageManager: pnpm@12.26.0`） | Monorepo 管理器 |
 | 嘉立创 EDA 专业版 CLI（`lceda-pro`） | `>= v4.1.118`，实测 `v4.1.123` | 动态编译引擎（原理图/PCB 落盘、布线、DRC、制造导出） |
 
-> [!IMPORTANT]
-> **重负载红线**：依赖安装、类型检查、构建、测试与 `lceda-pro` 进程**只允许在远端算力节点 `mayx` 上执行**（经仓库自带 `./scripts/mayx.sh` 同步 + 执行）。本地编辑机只做代码编辑、读取搜索、Git 与轻量检查。请勿在 2 vCPU / 2 GB 的编辑机上直接跑 `pnpm install` / `pnpm build` / 任何测试。
-
-### 安装与构建（在 `mayx` 上）
-
-```bash
-# 1) 同步源码到远端并安装依赖（--frozen-lockfile 保证锁文件一致）
-./scripts/mayx.sh run "pnpm install --frozen-lockfile"
-
-# 2) 全量构建 + 类型检查
-./scripts/mayx.sh run "pnpm -r build && pnpm -r typecheck"
-```
-
 ### 跑通第一个项目
 
-以下命令在 `mayx` 上执行（`bench-01-usbc-ldo` 基准夹具已内置在 `benchmarks/` 下，可直接复制一份工作区）：
+以下命令在已构建好的环境中执行（`bench-01-usbc-ldo` 基准夹具已内置在 `benchmarks/` 下，可直接复制一份工作区）：
 
 ```bash
 # 1) 初始化项目（把基准夹具拷成工作区）
@@ -364,36 +349,7 @@ jlc/
 
 ## 测试
 
-```bash
-# 快速静态与单元测试（无 Electron 依赖，mayx 上执行）
-./scripts/mayx.sh run "pnpm -r build && pnpm -r typecheck && pnpm test:unit"
-
-# 端到端无头桥接测试（Xvfb + lceda-pro v4.1.123 实机）
-./scripts/mayx.sh run "pnpm test:e2e:bench01"
-
-# 全量
-./scripts/mayx.sh run "pnpm test"
-```
-
-- 单元测试覆盖全部规则码：IR 围栏与跨阶段校验器、`.eprj3` 53 条门禁规则、桥接错误码、黄金目录、编译器、工作流 11 态/6 错误码、CLI 9 子命令、MCP 8 工具；
-- E2E 覆盖 `bench-01-usbc-ldo` 全链路：首次编译直过、`--auto` 直达终态、三关卡人工审批流、上游篡改回滚、`audit` 审计；
-- 每次 E2E 后以 `pgrep` 校验零残留 `lceda-pro` / `Xvfb` 进程。
-
----
-
-## 环境与计算拓扑
-
-- **编辑机**（2 vCPU / 2 GB）：仅代码编辑、读取搜索、Git、轻量检查；
-- **算力节点 `mayx`**（16 线程 / 14 GiB）：全部依赖安装、构建、测试与 `lceda-pro` 运行，源码经 `./scripts/mayx.sh` 的 `rsync` 同步，重依赖树只保留在远端；
-- `mayx` 不可达时**立即停止并告知用户**，绝不回退到编辑机跑重负载。
-
-```bash
-./scripts/mayx.sh check          # 连通性 + 工具链 + 磁盘巡检
-./scripts/mayx.sh df              # 双端磁盘余量
-./scripts/mayx.sh run "<cmd>"    # 同步 + 远端执行
-./scripts/mayx.sh exec "<cmd>"   # 仅远端执行（不同步）
-./scripts/mayx.sh clean          # 清理远端缓存（--all 连同 .venv/node_modules）
-```
+单元测试覆盖全部规则码：IR 围栏与跨阶段校验器、`.eprj3` 53 条门禁规则、桥接错误码、黄金目录、编译器、工作流 11 态/6 错误码、CLI 9 子命令、MCP 8 工具；端到端覆盖 `bench-01-usbc-ldo` 全链路（首次编译直过、`--auto` 直达终态、三关卡人工审批流、上游篡改回滚、`audit` 审计），每次 E2E 后以 `pgrep` 校验零残留 `lceda-pro` / `Xvfb` 进程。测试执行细节见 [docs/final-delivery-test-plan.md](./docs/final-delivery-test-plan.md) 与 [docs/manual-test-process.md](./docs/manual-test-process.md)。
 
 ---
 
