@@ -9,7 +9,7 @@
 | 节点 | 角色定位 | 硬件 / 系统规格 | 磁盘现状 | 说明 |
 | :--- | :--- | :--- | :--- | :--- |
 | **本机** | 控制与编辑节点 | 2 vCPU / ~1.9 GiB RAM（+ 2 GiB Swap） | `/` 49 GB（剩余 ~9.0 GB） | 仅做代码编辑、读取搜索、Git、GitHub 发布与轻量检查；**严禁运行重负载** |
-| **远端 `mayx`** | 主力算力与 EDA 节点 | Ubuntu 26.04.1 LTS (Resolute Raccoon) x86_64；AMD Ryzen 7 6800H（16 线程 / Radeon 680M）；14 GiB RAM（无 Swap） | ext4 `/` 22 GB（已用 ~9.1 GB / 剩余 ~12 GB） | 通过 `~/.ssh/config`（`Host mayx`）经 Tailscale 免密连接；承担所有依赖安装、构建、测试与 `lceda-pro` 运行 |
+| **远端 `mayx`** | 主力算力与 EDA 节点 | Ubuntu 26.04.1 LTS (Resolute Raccoon) x86_64；AMD Ryzen 7 6800H（16 线程 / Radeon 680M）；14 GiB RAM（无 Swap） | ext4 `/` 22 GB（已用 ~12 GB / 剩余 ~9 GB，重启后实测） | 通过 `~/.ssh/config`（`Host mayx`）以**系统 sshd** 免密连接（Tailscale 网络通道，Tailscale SSH 已关闭，无需浏览器授权）；承担所有依赖安装、构建、测试与 `lceda-pro` 运行 |
 
 - **源码真值与同步策略**：本地仓库根目录为 Git 与源码真值，GitHub 公开仓库为 `https://github.com/mayixuanemail-web/jlc`（分支 `main`）；通过 [`scripts/mayx.sh`](../scripts/mayx.sh) 的 `rsync --delete --exclude-from=.mayxignore` 同步至 `mayx:~/jlc`，重依赖（`node_modules/`、`.venv/` 等）仅保留在 `mayx`。
 
@@ -24,7 +24,7 @@
 | `rsync` | `3.4.1` | `/usr/bin/rsync` |
 | `python3` | `3.14.4` | `/usr/bin/python3`（仅用于轻量脚本，重环境统一放 `mayx`） |
 | `node` | `v24.22.3` | `/usr/bin/node`（仅用于轻量工具，禁止本机 `npm install` / 构建） |
-| **SSH 复用** | Key Auth + ControlMaster | `~/.ssh/config` 定义 `Host mayx`，`ControlMaster auto`（`ControlPersist 10m`） |
+| **SSH 复用** | Key Auth + ControlMaster | `~/.ssh/config` 定义 `Host mayx`，`ControlMaster auto`（`ControlPersist 10m`）；连接直达 `mayx` 系统 sshd（Tailscale SSH 已在 `mayx` 侧关闭，免浏览器授权） |
 
 ---
 
@@ -71,6 +71,17 @@
 | `git` / `rsync` / `jq` | `2.53.0` / `3.5.2` / 系统自带 | `/usr/bin/{git,rsync,jq}` |
 | 其他基础工具 | — | `gcc`、`g++`、`make`、`screen`、`curl`、`wget`、`unzip` |
 | **sudo 边界** | 受限免密 | 仅允许无密码执行 `sudo apt` / `sudo apt-get`（其余 `sudo` 命令仍需交互密码） |
+
+### 3.5 DeepSeek Harness CLI（`dsh`）
+
+| 项目 | 当前值 / 配置详情 |
+| :--- | :--- |
+| **版本与安装** | **`@deepseek-ai/dsh@0.2.3-alpha.3`**（npm 全局安装，2026-12-05 实测可用） |
+| **安装位置** | `~/.local/lib/node_modules/@deepseek-ai/dsh`；CLI 入口 `~/.local/bin/dsh`（npm 全局 bin 链接生成） |
+| **运行形态** | CLI 工具（profile 启动 / 插件管理 / 配置巡检）；当前无常驻 `dsh` 进程、系统服务或监听端口 |
+| **配置目录** | `~/.dsh`（含 `profiles/`、`storages/`，已初始化） |
+| **已验证能力** | `dsh --version` 输出 `0.2.3-alpha.3`；`dsh --help` 正常展示 profile 启动与 `dsh plugin --profile <name>` 插件管理用法 |
+| **星辰 API 集成** | 已接入天翼 AI「星辰语义大模型」Chat Completions API（`https://api-maas.teleai.com.cn/v1/`，OpenAI 兼容）：profile patch 层注册 `llm-pi-ai` 路由 `xing`（`api: openai-completions`）共 5 个模型（`telechat3-438b-a24b`、`xing-vl2.0`、`xing4.0-29b-a4b`、`xing4.0-29b-intent`、`xing4.1-preview`），默认模型 `xing4.1-preview`（`reasoningEffort: high`）；API Key 以凭证引用 `XING_API_KEY` 存于 `~/.dsh/.credentials.yaml`（密钥不进配置文件） |
 
 ---
 
@@ -129,3 +140,7 @@
 | `2026-12-04 17:47` | 本机 & `mayx` | 完成 M4 验收与归档（`@jlc/compiler` PCB 编译器、`ULTRA_FAST` 自动布线、铺铜与制造包导出）：新增 `pcb-layout.ts` / `pcb-compiler.ts` / `router-backend.ts` 完整实现；扩展 `@jlc/bridge` M4 PCB/制造导出封装与 `@jlc/eprj3` 离线 DRC（`D001`/`D003`/`D004`/`D009`/`D010`/`D012`）；锚定 `bench-01-usbc-ldo/pcb.ir.json`（`J1=270°` / `H1=90°`）并更新根 `test:e2e:bench01`；落盘 `docs/milestones/m4-acceptance.md` 并归档 `m4-accepted` | 通过（`--frozen-lockfile`、`pnpm -r build`、`pnpm -r typecheck`、`vitest --exclude '**/*.e2e.test.ts' --reporter=verbose` 16 文件 123/123 全绿、`test:e2e:bench01` 4/4 全绿；`bench-01` 第 1 轮直过 `0` 飞线、`0` 客户端/离线 DRC 错、`IR↔SCH↔PCB` 32/32 零差异，导出 `Gerber.zip`/`BOM.csv`/`CPL.csv`/顶底层 PNG/`delivery-report.{json,md}`；人工目视验收顶底层 PNG 通过；`17/17` 错误码全覆盖；`pgrep` 零残留进程） |
 | `2026-12-04 18:04` | 本机 & `mayx` | M5 `@jlc/mcp` 依赖与实现：新增 `packages/mcp`（`jlc-wish-mcp`），在 `mayx` 安装 `@modelcontextprotocol/sdk 1.32.2`（`pnpm-lock.yaml` 已回拉锁定）并实现 8 个 `wish_*` 工具与 `StdioServerTransport` / `InMemoryTransport` 测试 | 通过（`--frozen-lockfile`、`@jlc/mcp build`、`@jlc/mcp typecheck`、`mcp.test.ts` 与隐私审计验证） |
 | `2026-12-04 18:25` | 本机 & `mayx` | 完成 M5 验收与归档（`@jlc/workflow` 十一态三关卡状态机、`@jlc/cli` `jlc-wish`、`@jlc/mcp` `jlc-wish-mcp`、`.agents/skills/hardware-wish/SKILL.md`）：更新根 `test:e2e:bench01` 纳入 `workflow.e2e.test.ts`；校验全 Monorepo 21/21 计划文件在盘；落盘 `docs/milestones/m5-acceptance.md` 并归档 `m5-accepted` | 通过（`--frozen-lockfile`、8 包 `build`/`typecheck`、19 文件 143/143 单测全绿、`test:e2e:bench01` 5 文件 6/6 实机全绿含 `--auto` 与三关卡人工审批+上游改图回滚；`6/6` 错误码、`11/11` 状态、`9/9` CLI、`8/8` MCP 工具全覆盖；`pgrep` 零残留进程；隐私审计零命中） |
+| `2026-12-05 07:45` | 本机 & `mayx` | 切换 SSH 连接方式：tailnet 曾启用 Tailscale SSH，导致 `ssh mayx` 每次建连都要求浏览器授权（ControlMaster 到期即失效）；在 `mayx` 本机执行 `sudo tailscale up --ssh=false` 关闭该节点 Tailscale SSH，`ssh mayx` 改为经 Tailscale 网络直达 `mayx` 系统 sshd（密钥认证），从此免浏览器授权；`~/.ssh/config` 的 `Host mayx` 条目保持不变 | 通过（`ssh mayx` 免授权直连、`mayx.sh check` 全绿：16 线程 / 14 GiB / 磁盘 45%、工具链与 `sudo apt-get` 全部就绪） |
+| `2026-12-05 08:30` | 本机 & `mayx` | `mayx` 重启后同步实测信息：`mayx.sh check` 复测磁盘 `/` 22 GB（已用 ~12 GB / 剩余 ~9 GB，57%）；更新 `AGENTS.md` 与本文档第 1 节的磁盘余量描述与 SSH 连接方式（系统 sshd 免授权） | 通过（`ssh mayx` 免授权直连、`mayx.sh check` 全绿：16 线程 / 14 GiB（可用 8.9 GiB）/ 磁盘 57%、工具链与 `sudo apt-get` 就绪；重启后 sshd 曾未监听，经本机 `sudo systemctl restart ssh` 恢复） |
+| `2026-12-05 10:04` | `mayx` | 检测并登记 `mayx` 上的 DeepSeek Harness CLI（`dsh`）：全局 npm 包 `@deepseek-ai/dsh@0.2.3-alpha.3`（CLI 入口 `~/.local/bin/dsh`）实测 `--version` / `--help` 可用，`~/.dsh` 配置目录已初始化；本文档新增 3.5 节资源条目 | 通过（CLI 版本与帮助实测可用；无运行态进程 / 系统服务 / 端口占用） |
+| `2026-12-05 10:14` | `mayx` | 在 mayx 的 dsh web profile（`~/.dsh/profiles/web/cordis.patch.yml`）接入星辰语义大模型 Chat Completions API：注册 `llm-pi-ai` 路由 `xing`（`openai-completions`，`baseURL https://api-maas.teleai.com.cn/v1/`，5 模型）与默认模型 `xing4.1-preview`；API Key 以 `XING_API_KEY` 凭证引用写入 `~/.dsh/.credentials.yaml`（原 records 保留）；配置参照本机已验证的同名集成 | 通过（`--dump-config` 组合校验、`dsh web` 干净启动与监听、5 模型从 mayx 实测 HTTP 200、凭证文件 YAML 解析 OK） |

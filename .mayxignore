@@ -32,3 +32,8 @@ coverage/
 .env.*.local
 *.pem
 *.key
+
+# Workflow runtime state (generated on mayx; must not be wiped by rsync --delete)
+state.json
+out/
+bom.lock.json

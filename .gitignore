@@ -46,3 +46,7 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/settings.json
 *.log
+
+# Workflow runtime state (generated on mayx during wish runs)
+state.json
+out/

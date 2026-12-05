@@ -3,7 +3,7 @@
 ## Compute & Storage Topology
 
 - **Local host**: 2 vCPU / ~2 GiB RAM / ~9.6 GB free disk — **code editing, reading, searching, Git, and lightweight checks ONLY**.
-- **Remote workstation (SSH alias `mayx` via `~/.ssh/config`, workspace `~/jlc`)**: AMD Ryzen 7 6800H (16 threads) / 14 GiB RAM / ext4 ~12 GB free — **ALL heavy compute, dependency management, builds, tests, and servers**.
+- **Remote workstation (SSH alias `mayx` via `~/.ssh/config`, workspace `~/jlc`)**: AMD Ryzen 7 6800H (16 threads) / 14 GiB RAM / ext4 ~9 GB free (2026-12-05 实测) — **ALL heavy compute, dependency management, builds, tests, and servers**.
 - **Source of Truth**: The local repo root holds the canonical source code and `.git`. Remote `mayx:~/jlc` receives synced source via `rsync` and keeps heavy dependency trees (`node_modules/`, `.venv/`).
 
 ## Hard Resource Red-Lines
@@ -18,7 +18,7 @@
 ## Permissions & Disk Hygiene
 
 - **Passwordless `apt` on `mayx`**: `mayx` grants passwordless `sudo apt` / `sudo apt-get` (and ONLY `apt`/`apt-get`) via a restricted sudoers policy. Install required system packages on `mayx` via `./scripts/mayx.sh exec "sudo apt-get update && sudo apt-get install -y <pkg>"` without prompting the user.
-- **Tight disk budgets on both hosts** (local ~9.6 GB free, `mayx` ~12 GB free):
+- **Tight disk budgets on both hosts** (local ~9.6 GB free, `mayx` ~9 GB free as of 2026-12-05):
   - Never pull `node_modules/`, `.venv/`, `venv/`, or `.git/` back to local.
   - Check `./scripts/mayx.sh df` before installing large dependencies.
   - Run `./scripts/mayx.sh clean` (or `--all` to also wipe remote `.venv`/`node_modules`) when `mayx` free space drops low.
@@ -41,6 +41,7 @@
 
 - Load and follow [`.agents/skills/mayx-remote/SKILL.md`](./.agents/skills/mayx-remote/SKILL.md) whenever executing remote commands, syncing changes, pulling build artifacts, installing system dependencies, or troubleshooting `mayx` connectivity.
 - Load and follow [`.agents/skills/lceda-pro-runtime/SKILL.md`](./.agents/skills/lceda-pro-runtime/SKILL.md) whenever modifying `lceda-pro` bridge/catalog calls, `.eprj3`/`.esch2`/`.epcb2` parsers, schematic/PCB compilers, or live headless E2E tests.
+- Load and follow [`.agents/skills/agent-e2e-testing/SKILL.md`](./.agents/skills/agent-e2e-testing/SKILL.md) whenever orchestrating external `dsh` agents on `mayx` to run black-box E2E tests of `jlc-wish-mcp` / `jlc-wish` / `hardware-wish`.
 - Development roadmap & milestone exit criteria: [`docs/development-plan.md`](./docs/development-plan.md).
 - Current host/software inventory & change log: [`docs/environment.md`](./docs/environment.md).
 - `JLCEDACli` & `.eprj3` technical baseline: [`docs/jlceda-cli-eprj3-reference.md`](./docs/jlceda-cli-eprj3-reference.md).
