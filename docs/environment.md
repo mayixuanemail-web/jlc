@@ -50,6 +50,9 @@
 | `corepack` | `0.36.0` | `/usr/bin/corepack` |
 | `pnpm` | `12.26.0` | `~/.local/bin/pnpm`（经 `corepack enable --install-directory ~/.local/bin pnpm` 启用） |
 | `@modelcontextprotocol/sdk` | `1.32.2` | `packages/mcp` 依赖（经 `pnpm --filter @jlc/mcp add @modelcontextprotocol/sdk` 安装于 `mayx`，锁入 `pnpm-lock.yaml`） |
+| `vite` / `@vitejs/plugin-react` | `^6.0.5` / `^4.3.4` | `packages/web` 前端构建链（经 `pnpm install` 安装于 `mayx`，锁入 `pnpm-lock.yaml`；SPA 产物由 `@jlc/api` 静态托管） |
+| `react` / `react-dom` | `^18.3.1` | `packages/web` 运行时依赖（同上，锁入 `pnpm-lock.yaml`） |
+| `vitest` + `jsdom` + `@testing-library/react` | `^3.1.0` / `^25.0.1` / `^16.1.0` | 根 devDependencies 与 `packages/web` DOM 冒烟测试（同上，锁入 `pnpm-lock.yaml`） |
 
 ### 3.3 Python 工具链
 
@@ -144,3 +147,4 @@
 | `2026-12-05 08:30` | 本机 & `mayx` | `mayx` 重启后同步实测信息：`mayx.sh check` 复测磁盘 `/` 22 GB（已用 ~12 GB / 剩余 ~9 GB，57%）；更新 `AGENTS.md` 与本文档第 1 节的磁盘余量描述与 SSH 连接方式（系统 sshd 免授权） | 通过（`ssh mayx` 免授权直连、`mayx.sh check` 全绿：16 线程 / 14 GiB（可用 8.9 GiB）/ 磁盘 57%、工具链与 `sudo apt-get` 就绪；重启后 sshd 曾未监听，经本机 `sudo systemctl restart ssh` 恢复） |
 | `2026-12-05 10:04` | `mayx` | 检测并登记 `mayx` 上的 DeepSeek Harness CLI（`dsh`）：全局 npm 包 `@deepseek-ai/dsh@0.2.3-alpha.3`（CLI 入口 `~/.local/bin/dsh`）实测 `--version` / `--help` 可用，`~/.dsh` 配置目录已初始化；本文档新增 3.5 节资源条目 | 通过（CLI 版本与帮助实测可用；无运行态进程 / 系统服务 / 端口占用） |
 | `2026-12-05 10:14` | `mayx` | 在 mayx 的 dsh web profile（`~/.dsh/profiles/web/cordis.patch.yml`）接入星辰语义大模型 Chat Completions API：注册 `llm-pi-ai` 路由 `xing`（`openai-completions`，`baseURL https://api-maas.teleai.com.cn/v1/`，5 模型）与默认模型 `xing4.1-preview`；API Key 以 `XING_API_KEY` 凭证引用写入 `~/.dsh/.credentials.yaml`（原 records 保留）；配置参照本机已验证的同名集成 | 通过（`--dump-config` 组合校验、`dsh web` 干净启动与监听、5 模型从 mayx 实测 HTTP 200、凭证文件 YAML 解析 OK） |
+| `2026-12-05 14:40` | 本机 & `mayx` | Web UI 扩展（M6–M7）：新增 `packages/api`（`@jlc/api`，`node:http` 零依赖 HTTP 服务层：项目注册、作业模型（分钟级编译 → 202+SSE 进度）、IR 只读端点、产物下载防穿越、audit 端点）与 `packages/web`（`@jlc/web`，Vite + React 五视图 SPA）；`docs/development-plan.md` 追加第 8 节边界对齐（B1–B4）与 M6–M8 里程碑；在 `mayx` 经 `pnpm install` 安装前端依赖（`react`/`react-dom`/`vite`/`@vitejs/plugin-react`/`jsdom`/`@testing-library`）并同步 `pnpm-lock.yaml`；无新增系统包（纯 JS 依赖） | 通过（`@jlc/api build`/`typecheck` 与 8 个 HTTP 级单测全绿、`@jlc/web build`/`typecheck`/DOM 冒烟全绿；无 apt 变更） |

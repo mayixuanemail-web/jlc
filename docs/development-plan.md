@@ -212,3 +212,54 @@ jlc/
 ### 人工验收核对
 - **Gate 2**：查看原理图导出 PNG，确认符号方向清晰、无穿线、电源标识与网络标签可读。
 - **Gate 3**：查看 PCB 正反面 PNG 并在桌面客户端打开 `.eprj3` 复核 3D 机械干涉、USB-C 伸出板边尺寸、丝印可读性与下单预览。
+
+---
+
+## 8. Web UI 扩展（M6 – M8）：边界对齐与实施
+
+> 2026-12-05 边界对齐结论：在 CLI（`jlc-wish`）与 MCP（`jlc-wish-mcp`）之外新增**第三个人类入口——Web UI**，把命令行交互升级为浏览器控制台；引擎能力零扩张，UI 只是 `WorkflowManager` 的又一个薄封装。
+
+### 8.1 已对齐的 UI 边界（B1–B4）
+
+| 边界 | 锁定结论 |
+| :--- | :--- |
+| **B1 宿主形态** | monorepo 新增 `packages/api`（`@jlc/api`，HTTP 服务层）与 `packages/web`（`@jlc/web`，Vite + React SPA），全栈 TypeScript 与现有 8 包同构；构建/测试统一走 `mayx.sh` |
+| **B2 引擎契约** | HTTP API 层**进程内直连 `WorkflowManager`**（与 CLI/MCP 同级），复用 `WorkflowError` 结构化错误码信封；UI 不 spawn CLI 子进程、不桥 MCP stdio |
+| **B3 读写边界** | UI 对声明式 IR（`spec.yaml` / `bom.lock.json` / `circuit.ir.json` / `pcb.ir.json`）**只读** + 触发阶段 + 三关卡签收；IR 写入仍归 Agent Skill（保住核心决策 #5「Agent 只读写 IR」） |
+| **B4 运行拓扑** | Web 服务端与 `lceda-pro` 引擎同在 `mayx` 同机部署，浏览器远程访问；保住「核心引擎零 SSH 耦合」；本地 2v2G 机器零负载 |
+
+### 8.2 包结构与 API 契约
+
+```text
+packages/
+  api/   # @jlc/api — node:http 零依赖 HTTP 服务层：项目注册、作业模型（分钟级编译 → 202 + job）、
+         #           SSE 进度流、IR 只读端点、静态产物下载、audit 端点
+  web/   # @jlc/web — Vite + React SPA 五视图：项目列表 / 状态时间线 / Gate1（spec+BOM）/ Gate2（原理图 PNG）/ Gate3（PCB+交付包）
+```
+
+| 方法 & 路径 | 作用 | 对应引擎调用 |
+| :--- | :--- | :--- |
+| `POST /api/projects` | 注册并初始化项目（`dir` + 可选 wish 覆盖） | `initProject` |
+| `GET /api/projects` | 项目列表（服务端注册表 → 状态摘要） | `getStatus` |
+| `GET /api/projects/{id}/status` | 当前状态 + 失效关卡 | `getStatus` |
+| `POST /api/projects/{id}/spec/validate` | 校验规格 + V1 围栏 | `validateSpecStage` |
+| `POST /api/projects/{id}/bom/resolve` | 黄金库 + 实库锁定 BOM | `resolveBomStage` |
+| `POST /api/projects/{id}/gates/{gate}/approve` | 三关卡签收（`approvedBy`） | `approveGate` |
+| `POST /api/projects/{id}/jobs` | 提交作业：`sch_compile` / `pcb_compile` / `run`（`auto`）→ `202 { jobId }` | `compileSchematicStage` / `compilePcbStage` / `runWorkflow` |
+| `GET /api/projects/{id}/jobs` · `GET /api/jobs/{jobId}` | 作业列表 / 单作业状态 | — |
+| `GET /api/projects/{id}/jobs/{jobId}/events` | SSE 进度流（缓冲回放 + 实时追加） | — |
+| `GET /api/projects/{id}/spec` · `/bom` · `/circuit` · `/pcb` | IR 只读 JSON（服务端按 Schema 解析校验） | 磁盘 IR |
+| `GET /api/projects/{id}/artifacts/{kind}` | 产物下载（`schematic_png` / `pcb_top_png` / `pcb_bottom_png` / `gerber_zip` / `bom_csv` / `cpl_csv` / `delivery_report_md` / `delivery_report_json`），路径白名单防穿越 | `state.projectArtifacts` |
+| `POST /api/audit` | 对任意 `.eprj3` 跑 G1–G5 离线审计 + 三方网表对账 | `runAllOfflineGates` |
+
+- 错误统一信封 `{ ok: false, error: { code, message, details } }`，`code` 复用引擎错误码（`INVALID_IR_FILE` / `GUARDRAIL_FAILED` / `UPSTREAM_HASH_INVALIDATED` / `GATE_TRANSITION_DENIED` / `STAGE_EXECUTION_FAILED` / `AUDIT_FAILED` 等）；
+- 作业模型：同项目同阶段串行（重复提交返回 `409`）；`sch/pcb compile` 分钟级 → 提交即返回 `202`，进度经 SSE 推送；bridge 生命周期仍由 `WorkflowManager` 内部托管，API 层退出零残留；
+- 前端构建产物由 `@jlc/api` 静态托管（单进程单端口）。
+
+### 8.3 里程碑 M6 – M8
+
+| 里程碑 | 交付内容 | 硬退出验收标准 |
+| :--- | :--- | :--- |
+| **M6：HTTP API 层与作业模型** | `packages/api`（零依赖 `node:http` 服务、项目注册表、作业模型 + SSE、IR 只读、产物下载、audit） | `mayx.sh run "pnpm install --frozen-lockfile && pnpm -r build && pnpm -r typecheck && pnpm test:unit"` 全绿；API 单测覆盖全部端点、错误信封、作业串行 409、SSE 回放、产物防穿越 |
+| **M7：Web 前端五视图** | `packages/web`（Vite + React：项目列表 / 状态时间线 / Gate1 / Gate2 / Gate3 签收视图 + 一键 run） | `mayx` 构建通过；前端对 M6 API 契约的视图级冒烟（vitest DOM 测试）全绿 |
+| **M8：mayx 全链路 UI 驱动 E2E 与验收归档** | mayx 上 `bench-01-usbc-ldo` 经浏览器（API 驱动）完成三关卡人工签收全流程；`docs/environment.md` 同步 + 公开仓库隐私审计；`docs/milestones/m6–m8-acceptance.md` 归档 | 浏览器内三关卡签收直达 `GATE3_APPROVED`，七件交付物非空，零残留 `lceda-pro`/`Xvfb` 进程；验收记录 + Git 归档（`m<N>-accepted` tag） |

@@ -2,10 +2,11 @@
 
 > 面向嘉立创 EDA 专业版的**确定性"硬件许愿式开发工作流"引擎**：用自然语言描述一块小板子的想法，经结构化澄清、实库 BOM 选型锁定、声明式原理图与 PCB 编译、离线/客户端双重门禁自愈，最终交付可直接上传嘉立创打样的完整工程包。
 
-对外只有两个入口：
+对外有三个入口：
 
 - **CLI**：`jlc-wish` —— 9 个子命令覆盖从许愿到交付的全流程；
-- **MCP**：`jlc-wish-mcp` —— 8 个 `wish_*` 工具，供 Coding Agent（Claude Code / Codex / Antigravity 等）直接调用。
+- **MCP**：`jlc-wish-mcp` —— 8 个 `wish_*` 工具，供 Coding Agent（Claude Code / Codex / Antigravity 等）直接调用；
+- **Web 控制台**：`jlc-api`（`@jlc/api` HTTP 服务 + `@jlc/web` Vite/React SPA）—— 浏览器里完成同样的全流程：项目注册、状态时间线、三关卡签收、交付物查看与下载。
 
 底层由**三关卡状态机**（11 态）驱动，任何阶段都可以被 Agent 或人逐步推进，也支持 `--auto` 全自动批跑评测。
 
@@ -17,6 +18,7 @@
 - [核心概念](#核心概念)
 - [CLI 应用指南（`jlc-wish`）](#cli-应用指南jlc-wish)
 - [MCP 应用指南（`jlc-wish-mcp`）](#mcp-应用指南jlc-wish-mcp)
+- [Web 控制台（`jlc-api`）](#web-控制台jlc-api)
 - [三关卡状态机](#三关卡状态机)
 - [V1 安全围栏](#v1-安全围栏)
 - [黄金验收基准 `bench-01-usbc-ldo`](#黄金验收基准-bench-01-usbc-ldo)
@@ -274,6 +276,45 @@ jlc-wish audit <path>/xxx.eprj3 --circuit circuit.ir.json
 
 ---
 
+## Web 控制台（`jlc-api`）
+
+浏览器里的第三入口，与 CLI/MCP 同级：HTTP API 层**进程内直连 `WorkflowManager`**（零子进程、零 MCP 桥接），前端为 Vite + React SPA 五视图（项目列表 / 状态时间线 / Gate 1–3 签收视图 / 交付物下载）。声明式 IR 仍由 Agent 编写，Web 控制台**只读 + 触发 + 签收**。
+
+### 启动
+
+```bash
+# 1) 构建（mayx 上执行）
+pnpm -r build
+
+# 2) 启动（前端产物 + API 单进程单端口）
+pnpm --filter @jlc/web build
+node packages/api/dist/bin.js --port 4173 \
+  --web-dist packages/web/dist
+# → jlc-api listening on http://0.0.0.0:4173
+```
+
+浏览器打开 `http://<mayx>:4173` 即可：注册项目目录（以含 `wish.yaml` 的目录为工作区）→ 校验规格 → 解析 BOM → 三关卡人工签收 → 编译原理与 PCB → 下载 Gerber/BOM/CPL/截图。
+
+### API 一览
+
+| 方法 & 路径 | 作用 |
+| :--- | :--- |
+| `POST /api/projects` | 注册并初始化项目（`dir` + 可选 wish 覆盖） |
+| `GET /api/projects` | 项目列表（状态摘要） |
+| `GET /api/projects/{id}/status` | 状态 + 失效关卡 |
+| `POST /api/projects/{id}/spec/validate` | 校验规格 + V1 围栏 |
+| `POST /api/projects/{id}/bom/resolve` | 黄金库 + 实库锁定 BOM |
+| `POST /api/projects/{id}/gates/{gate}/approve` | 三关卡签收 |
+| `POST /api/projects/{id}/jobs` | 提交作业：`sch_compile` / `pcb_compile` / `run`（`auto`）→ `202 { jobId }` |
+| `GET /api/projects/{id}/jobs/{jobId}/events` | SSE 进度流（缓冲回放 + 实时追加） |
+| `GET /api/projects/{id}/spec` · `/bom` · `/circuit` · `/pcb` | IR 只读 JSON |
+| `GET /api/projects/{id}/artifacts/{kind}` | 产物下载（路径白名单防穿越） |
+| `POST /api/audit` | 对任意 `.eprj3` 跑 G1–G5 离线审计 |
+
+错误统一信封 `{ ok: false, error: { code, message, details } }`，`code` 复用引擎错误码；同项目同阶段作业串行（重复提交 `409 JOB_CONFLICT`）。
+
+---
+
 ## 三关卡状态机
 
 ```
@@ -339,7 +380,9 @@ jlc/
 │   ├── compiler/  # @jlc/compiler — 原理图/PCB 声明式编译器 + IRouterBackend
 │   ├── workflow/  # @jlc/workflow — 11 态三关卡状态机、SHA-256 失效检测、交付报告
 │   ├── cli/       # @jlc/cli      — jlc-wish 命令行（bin: jlc-wish）
-│   └── mcp/       # @jlc/mcp      — jlc-wish-mcp（bin: jlc-wish-mcp，stdio MCP 服务器）
+│   ├── mcp/       # @jlc/mcp      — jlc-wish-mcp（bin: jlc-wish-mcp，stdio MCP 服务器）
+│   ├── api/       # @jlc/api      — jlc-api HTTP 服务层（bin: jlc-api，作业模型 + SSE + SPA 托管）
+│   └── web/       # @jlc/web      — Vite + React 五视图 SPA（产物由 @jlc/api 托管）
 ├── benchmarks/
 │   └── bench-01-usbc-ldo/     # V1 黄金验收基准夹具
 └── docs/                      # 开发计划、环境清单、里程碑验收、技术基线
