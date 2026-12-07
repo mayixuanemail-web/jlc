@@ -1,9 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LcscIdSchema, type BomRequirement } from '@jlc/ir';
+import {
+  LcscIdSchema,
+  type BomPreferences,
+  type BomRequirement,
+} from '@jlc/ir';
 import { z } from 'zod';
 import { CatalogError } from './errors.js';
+import { findBestGoldenEntry } from './preferences.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_GOLDEN_CATALOG_PATH = resolve(
@@ -28,6 +33,31 @@ export const GoldenPartEntrySchema = z
       z.string(),
       z.union([z.string(), z.number(), z.boolean()]),
     ),
+    category: z.string().min(1).optional(),
+    manufacturer: z.string().min(1).optional(),
+    origin: z.enum(['domestic', 'international']).optional(),
+    solderability: z.enum(['easy', 'medium', 'hard']).optional(),
+    integrationLevel: z.enum(['high', 'medium', 'low']).optional(),
+    formFactor: z
+      .enum([
+        'smd_passive',
+        'ic',
+        'module',
+        'connector',
+        'electromechanical',
+      ])
+      .optional(),
+    requiresExternalRf: z.boolean().optional(),
+    features: z.array(z.string().min(1)).optional(),
+    aliases: z.array(z.string().min(1)).optional(),
+    capabilities: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+    gender: z.enum(['male', 'female', 'na']).optional(),
+    powerW: z.number().finite().positive().optional(),
+    voltageV: z.number().finite().positive().optional(),
+    currentA: z.number().finite().positive().optional(),
+    dfmRisk: z.enum(['low', 'medium', 'high']).optional(),
+    dfmNotes: z.string().min(1).optional(),
+    recommendedEdgeOrientationDeg: z.record(z.string(), z.number().finite()).optional(),
   })
   .strict();
 
@@ -83,44 +113,25 @@ export function loadGoldenCatalog(
   return checked.data;
 }
 
-function valuesEqual(
-  a: string | number | boolean,
-  b: string | number | boolean,
-): boolean {
-  if (typeof a === 'string' && typeof b === 'string') {
-    return a.trim().toLowerCase() === b.trim().toLowerCase();
-  }
-  return a === b;
-}
-
-function isSpecsCompatible(
-  entry: GoldenPartEntry,
-  reqSpecs: Record<string, string | number | boolean>,
-  requireAllKeysPresent: boolean,
-): boolean {
-  const entries = Object.entries(reqSpecs);
-  for (const [key, expected] of entries) {
-    const candidate =
-      entry.specs[key] ?? (key === 'package' ? entry.package : undefined);
-    if (candidate === undefined) {
-      if (requireAllKeysPresent) return false;
-      continue;
-    }
-    if (!valuesEqual(candidate, expected)) {
-      return false;
-    }
-  }
-  return entries.length > 0 || !requireAllKeysPresent;
-}
-
 /**
- * Match a `HardwareSpec` BOM requirement against the Golden Catalog,
- * prioritizing `preferredLcscId`, then explicit `catalogId`, then `role`, then exact specs
- * (preferring JLCPCB Basic Parts over Extended Parts).
+ * Match a `HardwareSpec` BOM requirement against the Golden Catalog.
+ *
+ * Resolution order:
+ * 1. `preferredLcscId` — exact LCSC ID only; never substitutes another part.
+ * 2. `catalogId` — exact `partKey` only.
+ * 3. Otherwise the 3-tier arbitration engine in `preferences.ts`:
+ *    only candidates with an association hit (role/alias/category/specs — unrelated
+ *    parts such as `1N4148WS`/`SOD-323` never match) that satisfy all hard
+ *    constraints (tier 1 per-part + tier 2 global) are eligible; the highest
+ *    tier-3 soft-goal score wins, tie-broken by JLCPCB Basic tier and catalog order.
+ *
+ * Without `globalPrefs` the behavior is identical to the legacy role/specs matching
+ * (Basic-first), so `bench-01-usbc-ldo` keeps its original 8-part default hits.
  */
 export function matchGoldenPart(
   catalog: GoldenCatalog,
   req: BomRequirement,
+  globalPrefs?: BomPreferences,
 ): GoldenPartEntry | undefined {
   if (req.preferredLcscId) {
     const byLcsc = catalog.parts.find(
@@ -135,37 +146,5 @@ export function matchGoldenPart(
     return catalog.parts.find((p) => p.partKey === req.catalogId);
   }
 
-  const reqSpecs = req.specs ?? {};
-  const byRole = catalog.parts
-    .filter(
-      (p) =>
-        p.roles.includes(req.role) &&
-        isSpecsCompatible(p, reqSpecs, false),
-    )
-    .sort((a, b) =>
-      a.jlcTierHint === b.jlcTierHint
-        ? 0
-        : a.jlcTierHint === 'basic'
-          ? -1
-          : 1,
-    );
-
-  if (byRole.length > 0) {
-    return byRole[0];
-  }
-
-  if (Object.keys(reqSpecs).length > 0) {
-    const bySpecs = catalog.parts
-      .filter((p) => isSpecsCompatible(p, reqSpecs, true))
-      .sort((a, b) =>
-        a.jlcTierHint === b.jlcTierHint
-          ? 0
-          : a.jlcTierHint === 'basic'
-            ? -1
-            : 1,
-      );
-    return bySpecs[0];
-  }
-
-  return undefined;
+  return findBestGoldenEntry(catalog, req, globalPrefs);
 }

@@ -1,0 +1,1109 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-06",
+  "blocks": [
+    {
+      "id": "usb-c-5v-sink",
+      "name": "USB-C 5V Power & Data Sink",
+      "titleZh": "USB-C 5V 电源与数据接口",
+      "category": "power",
+      "tags": ["usb-c", "usb", "sink", "5v", "power", "esd"],
+      "summary": "USB Type-C 16P sink port: two 5.1k ohm CC pulldowns advertise a UFP sink, a 5V unidirectional TVS diode clamps VBUS ESD/overvoltage, and 100nF/10uF bypass capacitors feed the downstream 5V rail.",
+      "voltageRangeV": { "min": 4.5, "max": 5.5 },
+      "slots": [
+        {
+          "role": "usb-c-receptacle",
+          "description": "16-pin USB Type-C receptacle, SMD mid-mount, for power + data sink",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C2765186",
+          "alternatives": ["C165948", "C456012"],
+          "specs": { "pins": 16, "mounting": "smd" },
+          "mounting": "smd",
+          "gender": "female",
+          "requiredCapabilities": { "usb_c": true, "power_5v": true },
+          "rationale": "C2765186 is the verified 16P mid-mount receptacle; C456012 is the 6P power-only variant when data lines are unused."
+        },
+        {
+          "role": "cc-pulldown-resistor",
+          "description": "5.1k ohm 0603 pulldown from CC1 and CC2 to GND (UFP sink advertisement)",
+          "count": 2,
+          "mandatory": true,
+          "recommendedLcscId": "C23186",
+          "specs": { "ohms": 5100, "tolerancePct": 5, "package": "0603" },
+          "mounting": "smd",
+          "rationale": "A sink-only UFP port pulls both CC lines down with 5.1k ohm so the Source negotiates 5V VBUS."
+        },
+        {
+          "role": "vbus-tvs-esd",
+          "description": "5V unidirectional TVS diode on VBUS for ESD and overvoltage clamping",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C143135",
+          "specs": { "voltageV": 5, "polarity": "unidirectional", "package": "SMA" },
+          "mounting": "smd",
+          "rationale": "SMAJ5.0A standoff matches the 5V rail while clamping fast ESD transients before the downstream regulator."
+        },
+        {
+          "role": "decoupling-cap-100nf",
+          "description": "100nF 0603 bypass capacitor at the downstream 5V rail entry",
+          "count": 2,
+          "mandatory": true,
+          "recommendedLcscId": "C14663",
+          "specs": { "capacitance": "100nF", "package": "0603", "voltageV": 50 },
+          "mounting": "smd",
+          "rationale": "High-frequency bypass right where the 5V rail leaves the connector keeps switching noise local."
+        },
+        {
+          "role": "bulk-cap-10uf",
+          "description": "10uF 0805 bulk capacitor on the 5V rail",
+          "count": 1,
+          "mandatory": false,
+          "recommendedLcscId": "C15850",
+          "specs": { "capacitance": "10uF", "package": "0805", "voltageV": 25 },
+          "mounting": "smd",
+          "rationale": "Bulk capacitance supplies transient load current drawn by the downstream sink electronics."
+        }
+      ],
+      "keyRules": [
+        "Both CC1 and CC2 MUST carry a 5.1k ohm +-5% pulldown to GND on a sink-only UFP port",
+        "The VBUS TVS MUST have a >= 5V standoff rating and sit within 5mm of the receptacle VBUS pin",
+        "100nF bypass caps MUST be placed within 2mm of each downstream power pin",
+        "Never populate C165948 (Hroparts TYPE-C-31-M-12): its layer-12 slot region collides with board outline / NPTH during auto-layout - use verified C2765186 instead"
+      ],
+      "dfmNotes": [
+        "C165948 (Korean Hroparts TYPE-C-31-M-12) legacy 16P receptacle carries dfmRisk=high: the layer-12 slot region often causes board-outline / NPTH DRC collisions during auto-layout. Prefer verified 16P C2765186, or 6P power-only C456012 when data pins are unused."
+      ]
+    },
+    {
+      "id": "industrial-24v-buck-5v",
+      "name": "24V-to-5V Industrial Buck Converter",
+      "titleZh": "24V 转 5V 工业降压电源",
+      "category": "power",
+      "tags": ["24v", "buck", "industrial", "5v", "power", "converter"],
+      "summary": "Industrial 24V bus buck regulator producing a clean 5V rail: SMBJ24CA TVS protects the 24V input, a shielded power inductor and SS34 Schottky form the switching output stage, and XL1509-5.0 or MP1584EN act as the controller.",
+      "voltageRangeV": { "min": 20, "max": 28 },
+      "slots": [
+        {
+          "role": "buck-controller",
+          "description": "24V-to-5V buck regulator controller, fixed 5V output",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C61063",
+          "alternatives": ["C15051"],
+          "specs": { "outputVoltageV": 5, "maxInputVoltageV": 40, "maxCurrentA": 2 },
+          "mounting": "smd",
+          "requiredCapabilities": { "buck_converter": true },
+          "rationale": "XL1509-5.0E1 is a fixed-5V basic-tier buck rated to 40V input; MP1584EN is the adjustable alternative when the output needs trimming."
+        },
+        {
+          "role": "input-tvs",
+          "description": "24V bidirectional TVS diode across the 24V industrial input",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C19077579",
+          "alternatives": ["C356743"],
+          "specs": { "voltageV": 24, "polarity": "bidirectional", "package": "SMB" },
+          "mounting": "smd",
+          "rationale": "Industrial 24V buses see load-dump spikes; SMBJ24CA/SMAJ24CA clamp them before the regulator front-end."
+        },
+        {
+          "role": "output-schottky",
+          "description": "SS34 Schottky rectifier in the buck output stage",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C8678",
+          "specs": { "currentA": 3, "voltageV": 40, "package": "SMA" },
+          "mounting": "smd",
+          "rationale": "Low forward drop of the Schottky maximizes efficiency at the 5V output and survives 3A peak rectification."
+        },
+        {
+          "role": "power-inductor",
+          "description": "Shielded power inductor for the buck energy transfer stage",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C354640",
+          "alternatives": ["C79272"],
+          "specs": { "inductanceUh": 22, "currentA": 2.1, "shielding": "shielded" },
+          "mounting": "smd",
+          "rationale": "22uH shielded inductor keeps ripple current low on a 24V-to-5V conversion; 10uH suits higher-load designs."
+        },
+        {
+          "role": "input-bulk-cap",
+          "description": "Input bulk capacitor directly across the 24V input",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C45783",
+          "alternatives": ["C96446"],
+          "specs": { "capacitance": "22uF", "package": "0805", "voltageV": 25 },
+          "mounting": "smd",
+          "rationale": "Bulk capacitance at the input absorbs switching ripple; 0805 22uF gives lower impedance than 0603 10uF."
+        },
+        {
+          "role": "output-cap",
+          "description": "Output capacitor on the regulated 5V rail",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C96446",
+          "specs": { "capacitance": "10uF", "package": "0603", "voltageV": 25 },
+          "mounting": "smd",
+          "rationale": "10uF output cap damps the switching loop; 25V rating is ample on the 5V rail."
+        }
+      ],
+      "keyRules": [
+        "Any capacitor placed directly on the 24V input MUST be derated: Vcap >= 1.5 x 24V = 36V. The golden 25V MLCCs (C96446/C45783) are only acceptable for prototypes - production designs MUST upgrade to >= 50V parts",
+        "The input TVS MUST be bidirectional (SMBJ24CA/SMAJ24CA class) because industrial 24V buses swing both polarities during faults",
+        "The inductor MUST be shielded to limit EMI coupling into adjacent signal traces",
+        "The Schottky cathode MUST connect to the switching node and the anode to the output rail"
+      ],
+      "dfmNotes": [
+        "25V-rated MLCCs on a 24V industrial bus violate the 1.5x derating rule (need >= 36V). Treat C96446/C45783 as bench-prototype parts only; source 50V-rated input capacitors before production."
+      ]
+    },
+    {
+      "id": "rs485-transceiver-bus",
+      "name": "RS-485 Half-Duplex Transceiver Bus",
+      "titleZh": "RS-485 半双工收发器总线",
+      "category": "interface",
+      "tags": ["rs485", "industrial", "uart", "differential", "bus"],
+      "summary": "RS-485 differential bus interface: an SP3485EN-class transceiver drives the A/B pair, 120 ohm termination closes the line, one 100nF bypass per transceiver, and bus TVS protection guards long industrial runs.",
+      "voltageRangeV": { "min": 3, "max": 5.5 },
+      "slots": [
+        {
+          "role": "rs485-transceiver",
+          "description": "RS-485 half-duplex transceiver with driver + receiver",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C8963",
+          "alternatives": ["C382671", "C5173248"],
+          "specs": { "protocol": "rs485_half_duplex", "supplyV": 5 },
+          "mounting": "smd",
+          "requiredCapabilities": { "rs485": true },
+          "rationale": "SP3485EN is a basic-tier 5V transceiver; SIT3485EUA and TP8485E-VR are drop-in extended-tier alternatives."
+        },
+        {
+          "role": "termination-resistor",
+          "description": "120 ohm 0603 termination resistor across A/B at the line end",
+          "count": 2,
+          "mandatory": false,
+          "recommendedLcscId": "C22787",
+          "specs": { "ohms": 120, "package": "0603" },
+          "mounting": "smd",
+          "rationale": "Terminate BOTH ends of a long multi-drop bus; a single short-stub node needs no termination."
+        },
+        {
+          "role": "decoupling-cap-100nf",
+          "description": "100nF bypass capacitor adjacent to the transceiver VCC pin",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C14663",
+          "specs": { "capacitance": "100nF", "package": "0603", "voltageV": 50 },
+          "mounting": "smd",
+          "rationale": "Local bypass prevents ground bounce corrupting the differential receiver during driver switching."
+        },
+        {
+          "role": "bus-tvs-protection",
+          "description": "Bus TVS/protection diode across the A/B pair for surge protection",
+          "count": 1,
+          "mandatory": false,
+          "recommendedLcscId": "C143135",
+          "specs": { "voltageV": 5, "polarity": "unidirectional", "package": "SMA" },
+          "mounting": "smd",
+          "rationale": "A 5V-class TVS across the pair clamps induced surges on long unshielded industrial cable runs."
+        }
+      ],
+      "keyRules": [
+        "Termination (120 ohm) is required at both physical ends of a multi-drop bus and forbidden mid-bus",
+        "The transceiver VCC MUST sit within 2mm of its 100nF bypass cap",
+        "Screw terminals or connectors for A/B/GND MUST carry the same names as the schematic nets so EDA net-lists stay consistent"
+      ]
+    },
+    {
+      "id": "ldo-3v3-ams1117",
+      "name": "5V-to-3.3V AMS1117 LDO",
+      "titleZh": "5V 转 3.3V AMS1117 LDO 稳压",
+      "category": "power",
+      "tags": ["ldo", "3v3", "5v", "power", "linear"],
+      "summary": "Low-dropout linear post-regulator: AMS1117-3.3 converts a 5V rail to a clean 3.3V with 10uF input/output bulk caps for stability and a 100nF HF decoupling cap.",
+      "voltageRangeV": { "min": 4.5, "max": 5.5 },
+      "slots": [
+        {
+          "role": "ldo-regulator",
+          "description": "AMS1117-3.3 low-dropout regulator in SOT-223",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C6186",
+          "specs": { "outputVoltageV": 3.3, "currentA": 1.0, "package": "SOT-223" },
+          "mounting": "smd",
+          "requiredCapabilities": { "ldo": true },
+          "rationale": "AMS1117-3.3 is a basic-tier 1A fixed-output LDO with low quiescent current for always-on 3.3V rails."
+        },
+        {
+          "role": "input-cap-10uf",
+          "description": "10uF input bulk capacitor on the 5V feed",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C19702",
+          "specs": { "capacitance": "10uF", "package": "0603", "voltageV": 10 },
+          "mounting": "smd",
+          "rationale": "10uF at the input keeps the LDO stable when the 5V source sits metres away."
+        },
+        {
+          "role": "output-cap-10uf",
+          "description": "10uF output bulk capacitor on the 3.3V rail",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C15850",
+          "specs": { "capacitance": "10uF", "package": "0805", "voltageV": 25 },
+          "mounting": "smd",
+          "rationale": "AMS1117 stability requires >= 10uF of low-ESR output capacitance; 0805 10uF is the workhorse choice."
+        },
+        {
+          "role": "decoupling-cap-100nf",
+          "description": "100nF HF decoupling capacitor on the 3.3V rail",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C14663",
+          "specs": { "capacitance": "100nF", "package": "0603", "voltageV": 50 },
+          "mounting": "smd",
+          "rationale": "100nF shunts HF switching noise that the bulk cap cannot filter."
+        }
+      ],
+      "keyRules": [
+        "Output capacitance MUST stay >= 10uF low-ESR or the AMS1117 control loop oscillates",
+        "Input cap voltage rating MUST exceed the 5V rail by >= 1.5x (10V parts are marginal; 16V+ preferred)",
+        "SOT-223 ground tab MUST be soldered to a solid GND pour for thermal relief"
+      ]
+    },
+    {
+      "id": "tp4056-liion-charger-boost",
+      "name": "1S Li-ion Charger + 5V Boost",
+      "titleZh": "TP4056 单节锂电池充电 + 5V 升压",
+      "category": "power",
+      "tags": ["tp4056", "li-ion", "battery", "charger", "boost", "mt3608"],
+      "summary": "Single-cell Li-ion energy path: TP4056charges the cell from USB with a 1.2k ohm PROG resistor setting 1A charge current, then an MT3608 boost lifts the battery to a 5V rail for power output.",
+      "voltageRangeV": { "min": 3, "max": 5.5 },
+      "slots": [
+        {
+          "role": "li-ion-charger",
+          "description": "TP4056 single-cell Li-ion charger in ESOP-8",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C16581",
+          "specs": { "maxChargeCurrentA": 1, "cells": 1, "package": "ESOP-8" },
+          "mounting": "smd",
+          "requiredCapabilities": { "li_ion_charger": true },
+          "rationale": "TP4056-42 provides a complete CC/CV charger with charge-status output for a single 4.2V cell."
+        },
+        {
+          "role": "prog-resistor",
+          "description": "1.2k ohm 0603 PROG resistor setting charge current",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C22765",
+          "specs": { "ohms": 1200, "package": "0603" },
+          "mounting": "smd",
+          "rationale": "Charge current is 1200 mA / R_PROG: a 1.2k ohm resistor programs the full 1A charge rate."
+        },
+        {
+          "role": "boost-converter",
+          "description": "MT3608 adjustable step-up converter to 5V",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C84817",
+          "specs": { "maxInputVoltageV": 24, "maxCurrentA": 4, "package": "SOT-23-6" },
+          "mounting": "smd",
+          "requiredCapabilities": { "boost_converter": true },
+          "rationale": "MT3608 boosts the 3.0-4.2V cell to a regulated 5V rail with feedback divider on the output."
+        },
+        {
+          "role": "boost-inductor",
+          "description": "Shielded boost inductor for the MT3608 energy transfer",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C79272",
+          "alternatives": ["C354640"],
+          "specs": { "inductanceUh": 10, "currentA": 2.45, "shielding": "shielded" },
+          "mounting": "smd",
+          "rationale": "10uH suits the 5V/1A boost operating point; 22uH trims ripple further at lighter loads."
+        },
+        {
+          "role": "boost-diode",
+          "description": "SS34 Schottky rectifier in the boost output stage",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C8678",
+          "specs": { "currentA": 3, "voltageV": 40, "package": "SMA" },
+          "mounting": "smd",
+          "rationale": "Schottky forward drop maximizes boost efficiency from a 3.7V cell."
+        },
+        {
+          "role": "charger-input-cap",
+          "description": "10uF input capacitor on the TP4056 charge input",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C19702",
+          "specs": { "capacitance": "10uF", "package": "0603", "voltageV": 10 },
+          "mounting": "smd",
+          "rationale": "Bulk input capacitance keeps the charge input stable during CC/CV transitions."
+        },
+        {
+          "role": "boost-output-cap",
+          "description": "22uF output capacitor on the boosted 5V rail",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C45783",
+          "specs": { "capacitance": "22uF", "package": "0805", "voltageV": 25 },
+          "mounting": "smd",
+          "rationale": "22uF on the boost output damps the switching ripple seen by downstream 5V loads."
+        }
+      ],
+      "keyRules": [
+        "PROG resistor value MUST follow I_charge = 1200 mA / R_PROG; never populate PROG without a resistor",
+        "The Li-ion cell MUST connect through a protection path (protection IC or protected cell) before the charger",
+        "Boost output voltage MUST be set by the feedback divider, not by exceeding the MT3608 24V input limit",
+        "Charge current MUST stay <= 1A for the 1.2k ohm PROG default unless the resistor is rescaled"
+      ]
+    },
+    {
+      "id": "esp32-c3-ble-wifi-module",
+      "name": "ESP32-C3 Wi-Fi/BLE Module",
+      "titleZh": "ESP32-C3 Wi-Fi 蓝牙模块",
+      "category": "mcu",
+      "tags": ["esp32", "wifi", "ble", "module", "mcu", "wireless"],
+      "summary": "Pre-certified ESP32-C3 radio module (ESP32-C3-MINI-1) with a 10k ohm EN pullup, 100nF/10uF decoupling, and boot/reset tactile switches for a ready-to-flash wireless head.",
+      "voltageRangeV": { "min": 3, "max": 3.6 },
+      "slots": [
+        {
+          "role": "wireless-module",
+          "description": "ESP32-C3-MINI-1 pre-certified Wi-Fi/BLE module",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C2935306",
+          "alternatives": ["C2980301", "C2913199"],
+          "specs": { "radio": "wifi_ble", "antenna": "pcb_trace", "supplyV": 3.3 },
+          "mounting": "smd",
+          "requiredCapabilities": { "ble": true, "wifi": true },
+          "rationale": "ESP32-C3-MINI-1-H4 integrates the radio, balun and antenna keep-out so the module stays pre-certified."
+        },
+        {
+          "role": "en-pullup-resistor",
+          "description": "10k ohm 0603 pullup on the module EN strap",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C25804",
+          "specs": { "ohms": 10000, "package": "0603" },
+          "mounting": "smd",
+          "rationale": "EN must idle high through a 10k pullup so the module boots unless a reset is requested."
+        },
+        {
+          "role": "decoupling-cap-100nf",
+          "description": "100nF decoupling capacitor on the module 3.3V feed",
+          "count": 2,
+          "mandatory": true,
+          "recommendedLcscId": "C14663",
+          "specs": { "capacitance": "100nF", "package": "0603", "voltageV": 50 },
+          "mounting": "smd",
+          "rationale": "Radio TX bursts draw pulsed current; 100nF caps at both supply pins keep the rail clean."
+        },
+        {
+          "role": "bulk-cap-10uf",
+          "description": "10uF bulk capacitor on the module 3.3V rail",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C15850",
+          "specs": { "capacitance": "10uF", "package": "0805", "voltageV": 25 },
+          "mounting": "smd",
+          "rationale": "Bulk capacitance covers the average TX current the 100nF caps cannot source."
+        },
+        {
+          "role": "boot-tactile-switch",
+          "description": "Tactile push button strapping the GPIO9 boot pad",
+          "count": 1,
+          "mandatory": false,
+          "recommendedLcscId": "C21262538",
+          "alternatives": ["C10850"],
+          "mounting": "any",
+          "rationale": "Boot strapping enters download mode; SMD TS-1187A or through-hole SW-6x6 both work."
+        },
+        {
+          "role": "reset-tactile-switch",
+          "description": "Tactile push button wired to the module EN input",
+          "count": 1,
+          "mandatory": false,
+          "recommendedLcscId": "C21262538",
+          "alternatives": ["C10850"],
+          "mounting": "any",
+          "rationale": "A dedicated reset button lets the operator restart firmware without power-cycling."
+        }
+      ],
+      "keyRules": [
+        "3.3V supply MUST stay within 3.0-3.6V or the radio calibration drifts",
+        "EN pullup MUST be present; floating EN causes intermittent boot failures",
+        "The module antenna keep-out zone MUST stay free of copper on ALL layers",
+        "Boot/reset switches MUST be active-low to GND with the EN pullup defining the idle state"
+      ]
+    },
+    {
+      "id": "gd32f103-mcu-core",
+      "name": "GD32F103 ARM Cortex-M3 MCU Core",
+      "titleZh": "GD32F103 ARM Cortex-M3 主控最小系统",
+      "category": "mcu",
+      "tags": ["gd32", "stm32", "cortex-m3", "mcu", "domestic", "arm", "swd"],
+      "summary": "Domestic GD32F103C8T6 (Cortex-M3, LQFP-48) minimal core: one 100nF decoupling per VDD pair, a 10uF bulk cap, 10k ohm NRST/BOOT0 pullups, and a 4-pin 2.54mm SWD programming header.",
+      "voltageRangeV": { "min": 2, "max": 3.6 },
+      "slots": [
+        {
+          "role": "mcu",
+          "description": "GD32F103C8T6 ARM Cortex-M3 MCU in LQFP-48",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C77994",
+          "specs": { "core": "cortex-m3", "flashKb": 64, "pins": 48, "package": "LQFP-48" },
+          "mounting": "smd",
+          "requiredCapabilities": { "mcu": true },
+          "rationale": "GD32F103C8T6 is a domestic Cortex-M3 drop-in with 64KB flash and rich peripherals."
+        },
+        {
+          "role": "vdd-decoupling-cap",
+          "description": "100nF decoupling capacitor on each VDD/VSS pair",
+          "count": 4,
+          "mandatory": true,
+          "recommendedLcscId": "C14663",
+          "specs": { "capacitance": "100nF", "package": "0603", "voltageV": 50 },
+          "mounting": "smd",
+          "rationale": "One 100nF per VDD pair, placed adjacent to the pins, keeps core logic noise local."
+        },
+        {
+          "role": "bulk-cap-10uf",
+          "description": "10uF bulk capacitor on the 3.3V rail",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C15850",
+          "specs": { "capacitance": "10uF", "package": "0805", "voltageV": 25 },
+          "mounting": "smd",
+          "rationale": "Bulk capacitance covers flash-write and DMA current spikes."
+        },
+        {
+          "role": "nrst-boot0-pullup",
+          "description": "10k ohm pullup on NRST and BOOT0 strap pins",
+          "count": 2,
+          "mandatory": true,
+          "recommendedLcscId": "C25804",
+          "specs": { "ohms": 10000, "package": "0603" },
+          "mounting": "smd",
+          "rationale": "10k pullups define NRST/BOOT0 idle-high; BOOT0=1 selects boot-from-system-bootloader."
+        },
+        {
+          "role": "swd-header",
+          "description": "4-pin 2.54mm male pin-header for SWD programming",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C124378",
+          "specs": { "pitchMm": 2.54, "pins": 4, "gender": "male" },
+          "mounting": "through_hole",
+          "gender": "male",
+          "rationale": "A 1x4 male header carries SWDIO/SWCLK/VCC/GND for the programmer clip."
+        }
+      ],
+      "keyRules": [
+        "Every VDD pair MUST have its own 100nF cap within 2mm of the pins",
+        "NRST MUST have a 10k pullup and a 100nF cap on the reset pad for power-on reset",
+        "SWD header pin order MUST be SWDIO, SWCLK, VCC, GND to match standard programming clips",
+        "3.3V rail MUST be decoupled with >= 10uF bulk plus 100nF per VDD pair"
+      ]
+    },
+    {
+      "id": "ch32x035-native-usb-mcu",
+      "name": "CH32X035 Native-USB MCU",
+      "titleZh": "CH32X035 原生 USB RISC-V 主控",
+      "category": "mcu",
+      "tags": ["ch32", "risc-v", "usb", "mcu", "domestic", "native-usb"],
+      "summary": "Domestic RISC-V MCU with a native USB peripheral: CH32X035G8R6 (QSOP-28) or CH552G (SOP-16), 100nF/10uF decoupling, and a USB-C 16P receptacle with 5.1k ohm CC pulldowns for a single-chip USB device.",
+      "voltageRangeV": { "min": 2.4, "max": 3.6 },
+      "slots": [
+        {
+          "role": "mcu",
+          "description": "CH32X035G8R6 RISC-V MCU with native USB",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C49118551",
+          "alternatives": ["C111292"],
+          "specs": { "core": "risc-v", "usb": "native", "package": "QSOP-28" },
+          "mounting": "smd",
+          "requiredCapabilities": { "usb_mcu": true },
+          "rationale": "CH32X035G8R6 integrates a USB 2.0 device peripheral; CH552G is the cheaper SOP-16 alternative."
+        },
+        {
+          "role": "decoupling-cap-100nf",
+          "description": "100nF decoupling capacitor on the MCU supply",
+          "count": 2,
+          "mandatory": true,
+          "recommendedLcscId": "C14663",
+          "specs": { "capacitance": "100nF", "package": "0603", "voltageV": 50 },
+          "mounting": "smd",
+          "rationale": "Two 100nF caps cover VDD and V3 domains of the native USB block."
+        },
+        {
+          "role": "bulk-cap-10uf",
+          "description": "10uF bulk capacitor on the 3.3V rail",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C15850",
+          "specs": { "capacitance": "10uF", "package": "0805", "voltageV": 25 },
+          "mounting": "smd",
+          "rationale": "Bulk capacitance stabilizes the rail during USB enumeration current surges."
+        },
+        {
+          "role": "usb-c-receptacle",
+          "description": "16-pin USB Type-C receptacle for the native USB device",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C2765186",
+          "specs": { "pins": 16, "mounting": "smd" },
+          "mounting": "smd",
+          "gender": "female",
+          "requiredCapabilities": { "usb_c": true },
+          "rationale": "The 16P receptacle exposes D+/D-/VBUS/CC so the MCU enumerates as a full USB device."
+        },
+        {
+          "role": "cc-pulldown-resistor",
+          "description": "5.1k ohm 0603 pulldown from CC1 and CC2 to GND",
+          "count": 2,
+          "mandatory": true,
+          "recommendedLcscId": "C23186",
+          "specs": { "ohms": 5100, "package": "0603" },
+          "mounting": "smd",
+          "rationale": "Device-side CC pulldowns advertise a UFP and request 5V VBUS from the host cable."
+        }
+      ],
+      "keyRules": [
+        "D+/D- MUST route as a length-matched differential pair with no stubs",
+        "Both CC lines MUST carry 5.1k pulldowns for device-side operation",
+        "VCAP/V3 domains MUST each get their own 100nF decoupling",
+        "Crystal load capacitors MUST match the crystal load spec when an external oscillator is used"
+      ]
+    },
+    {
+      "id": "drv8833-dual-hbridge-motor",
+      "name": "Dual DC Motor H-Bridge",
+      "titleZh": "双路直流电机 H 桥驱动",
+      "category": "actuator",
+      "tags": ["motor", "h-bridge", "drv8833", "l9110", "actuator", "robot"],
+      "summary": "Dual low-voltage H-bridge driving two DC motors: DRV8833PW (TSSOP-16) or L9110-C, a VM bulk capacitor damps switching noise, 100nF bypass per driver, and 5.08mm screw terminals land the motor leads.",
+      "voltageRangeV": { "min": 2.7, "max": 10.8 },
+      "slots": [
+        {
+          "role": "motor-driver",
+          "description": "Dual H-bridge motor driver IC",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C3681295",
+          "alternatives": ["C30197468"],
+          "specs": { "maxCurrentA": 2, "channels": 2, "package": "TSSOP-16" },
+          "mounting": "smd",
+          "requiredCapabilities": { "h_bridge": true },
+          "rationale": "DRV8833PW drives two bridges at up to 2A each with parallel-phase PWM; L9110-C is the SOP-8 alternative."
+        },
+        {
+          "role": "vm-bulk-cap",
+          "description": "VM bulk capacitor across the motor supply",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C45783",
+          "alternatives": ["C96446"],
+          "specs": { "capacitance": "22uF", "package": "0805", "voltageV": 25 },
+          "mounting": "smd",
+          "rationale": "Motor switching dumps current back into VM; bulk capacitance absorbs it and protects the driver."
+        },
+        {
+          "role": "bypass-cap-100nf",
+          "description": "100nF bypass capacitor at the driver VM/VCC pins",
+          "count": 2,
+          "mandatory": true,
+          "recommendedLcscId": "C14663",
+          "specs": { "capacitance": "100nF", "package": "0603", "voltageV": 50 },
+          "mounting": "smd",
+          "rationale": "Local bypass keeps fast switching edges from coupling into logic inputs."
+        },
+        {
+          "role": "motor-screw-terminal",
+          "description": "5.08mm 2-pin screw terminal for each motor lead pair",
+          "count": 2,
+          "mandatory": true,
+          "recommendedLcscId": "C138464",
+          "alternatives": ["C474942"],
+          "specs": { "pitchMm": 5.08, "pins": 2, "currentA": 24 },
+          "mounting": "through_hole",
+          "gender": "any",
+          "rationale": "WJ500V/KF128H screw terminals land motor leads without soldering; KF128H uses the common 5.0mm pitch."
+        }
+      ],
+      "keyRules": [
+        "VM bulk capacitor MUST sit within 5mm of the driver VM pin",
+        "Motor leads MUST be twisted or routed away from signal traces to limit brush noise",
+        "Screw terminal current rating MUST exceed the stall current of the motor",
+        "Free-wheeling current paths MUST stay inside the driver IC (no external diode needed on DRV8833)"
+      ]
+    },
+    {
+      "id": "ina219-current-sense-shunt",
+      "name": "INA219 I2C Current/Power Monitor",
+      "titleZh": "INA219 I2C 电流功率采样",
+      "category": "sensor",
+      "tags": ["ina219", "current-sensing", "i2c", "shunt", "power-meter", "sensor"],
+      "summary": "I2C bus power monitor: INA219BIDCNR measures bus voltage and shunt voltage across a >= 0.25W 0.1 ohm shunt, then reports current and power over I2C with 0603 pullups.",
+      "voltageRangeV": { "min": 0, "max": 26 },
+      "slots": [
+        {
+          "role": "current-monitor",
+          "description": "INA219BIDCNR I2C current/power monitor in SOT-23-8",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C962069",
+          "specs": { "busRangeV": 26, "i2cAddr": "0x40", "package": "SOT-23-8" },
+          "mounting": "smd",
+          "requiredCapabilities": { "i2c_sensor": true },
+          "rationale": "INA219 integrates a 12-bit ADC plus shunt/bus voltage channels, reporting power over I2C."
+        },
+        {
+          "role": "shunt-resistor",
+          "description": "0.1 ohm >= 0.25W current-sense shunt",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C25334",
+          "alternatives": ["C2929805"],
+          "specs": { "ohms": 0.1, "powerW": 0.25, "package": "1206" },
+          "mounting": "smd",
+          "requiredCapabilities": { "minPowerW": 0.25 },
+          "rationale": "A 1206 0.1 ohm shunt handles 0.25W; the 0805 C2929805 variant is rated 0.5W when board space is tight."
+        },
+        {
+          "role": "decoupling-cap-100nf",
+          "description": "100nF bypass capacitor at the INA219 VCC pin",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C14663",
+          "specs": { "capacitance": "100nF", "package": "0603", "voltageV": 50 },
+          "mounting": "smd",
+          "rationale": "Local bypass keeps the ADC reference clean during conversions."
+        },
+        {
+          "role": "i2c-pullup-resistor",
+          "description": "4.7k ohm 0603 I2C pullup on SDA and SCL",
+          "count": 2,
+          "mandatory": true,
+          "recommendedLcscId": "C23162",
+          "specs": { "ohms": 4700, "package": "0603" },
+          "mounting": "smd",
+          "rationale": "4.7k pullups suit standard-mode/fast-mode I2C on short traces."
+        }
+      ],
+      "keyRules": [
+        "Shunt power rating MUST be >= 0.25W for a 0.1 ohm part at full-scale current",
+        "Shunt Kelvin sense traces MUST pair directly into the INA219 sense pins",
+        "I2C pullups MUST total 1k-10k depending on bus capacitance",
+        "Bus voltage MUST stay within the INA219 +-26V common-mode range"
+      ]
+    },
+    {
+      "id": "aht20-i2c-temp-humidity",
+      "name": "AHT20 I2C Temperature/Humidity Sensor",
+      "titleZh": "AHT20 I2C 温湿度传感器",
+      "category": "sensor",
+      "tags": ["aht20", "temperature", "humidity", "i2c", "sensor", "domestic"],
+      "summary": "Domestic AHT20 capacitive humidity plus temperature sensor on I2C (address 0x38): two 4.7k/10k pullups and a 100nF decoupling cap complete the minimal sensing node.",
+      "voltageRangeV": { "min": 2.15, "max": 5.5 },
+      "slots": [
+        {
+          "role": "temp-humidity-sensor",
+          "description": "AHT20 capacitive temperature/humidity sensor",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C2757850",
+          "specs": { "i2cAddr": "0x38", "supplyV": 3.3 },
+          "mounting": "smd",
+          "requiredCapabilities": { "temperature_sensor": true, "humidity_sensor": true },
+          "rationale": "AHT20 is a domestic digital sensor with a factory-calibrated capacitive humidity element."
+        },
+        {
+          "role": "i2c-pullup-resistor",
+          "description": "4.7k or 10k ohm 0603 pullup on SDA and SCL",
+          "count": 2,
+          "mandatory": true,
+          "recommendedLcscId": "C23162",
+          "alternatives": ["C25804"],
+          "specs": { "ohms": 4700, "package": "0603" },
+          "mounting": "smd",
+          "rationale": "4.7k suits fast-mode I2C; 10k is acceptable on short traces with light capacitance."
+        },
+        {
+          "role": "decoupling-cap-100nf",
+          "description": "100nF decoupling capacitor at the sensor supply",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C14663",
+          "specs": { "capacitance": "100nF", "package": "0603", "voltageV": 50 },
+          "mounting": "smd",
+          "rationale": "Local decoupling keeps the capacitive element measurement stable."
+        }
+      ],
+      "keyRules": [
+        "AHT20 I2C address is fixed at 0x38; no other device on the bus may claim it",
+        "Pullup total resistance MUST fall in the 1k-10k range for the bus speed in use",
+        "Sensor MUST sit away from self-heating sources for accurate readings"
+      ]
+    },
+    {
+      "id": "ws2812b-addressable-rgb",
+      "name": "WS2812B Addressable RGB LED Strip",
+      "titleZh": "WS2812B 可寻址 RGB LED 灯带",
+      "category": "indicator",
+      "tags": ["ws2812b", "led", "rgb", "addressable", "neopixel", "indicator"],
+      "summary": "WS2812B-5050RGB addressable LED chain: one 100nF bypass per LED for local decoupling and a 330 ohm series resistor on the data line to damp reflections.",
+      "voltageRangeV": { "min": 4, "max": 5.3 },
+      "slots": [
+        {
+          "role": "addressable-led",
+          "description": "WS2812B-5050RGB integrated driver + RGB LED",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C2838584",
+          "specs": { "ledsPerMeter": 60, "package": "5050" },
+          "mounting": "smd",
+          "requiredCapabilities": { "addressable_led": true },
+          "rationale": "Each WS2812B integrates driver logic and the RGB die; strip count scales from this unit cell."
+        },
+        {
+          "role": "bypass-cap-per-led",
+          "description": "100nF bypass capacitor across VDD/GND of each LED",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C14663",
+          "specs": { "capacitance": "100nF", "package": "0603", "voltageV": 50 },
+          "mounting": "smd",
+          "rationale": "One 100nF per LED placed adjacent to the LED absorbs per-pixel current spikes."
+        },
+        {
+          "role": "data-series-resistor",
+          "description": "330 ohm 0603 series resistor in the data line",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C23138",
+          "specs": { "ohms": 330, "package": "0603" },
+          "mounting": "smd",
+          "rationale": "330 ohm dampens data-line reflections at the first pixel input."
+        }
+      ],
+      "keyRules": [
+        "One 100nF bypass cap MUST accompany every LED in the chain",
+        "Data series resistor MUST be placed at the first pixel input, not mid-chain",
+        "5V rail capacity MUST cover worst-case full-white current for the whole strip",
+        "Long strips MUST receive power at both ends to limit IR drop"
+      ]
+    },
+    {
+      "id": "lm386-th-audio-amp",
+      "name": "LM386 Through-Hole Audio Amplifier",
+      "titleZh": "LM386 直插式音频功放",
+      "category": "audio",
+      "tags": ["lm386", "audio", "amp", "through-hole", "analog"],
+      "summary": "Through-hole LM386N-4 audio amplifier (PDIP-8): a 20k trimmer pot sets gain, 10uF/220uF through-hole electrolytics couple input and output, 100nF HF bypass, and 2.54mm/5.08mm connectors bring audio in and out.",
+      "voltageRangeV": { "min": 4, "max": 12 },
+      "slots": [
+        {
+          "role": "audio-amplifier",
+          "description": "LM386N-4 audio power amplifier in PDIP-8",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C194458",
+          "specs": { "outputPowerW": 1, "gain": 20, "package": "PDIP-8" },
+          "mounting": "through_hole",
+          "requiredCapabilities": { "audio_amp": true },
+          "rationale": "LM386N-4 is a through-hole classic delivering 1W at 9V with minimal external parts."
+        },
+        {
+          "role": "gain-trimmer-pot",
+          "description": "20k through-hole trimmer potentiometer for gain/volume",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C52033402",
+          "specs": { "ohms": 20000 },
+          "mounting": "through_hole",
+          "rationale": "A 20k pot on the gain pins sets output volume from near-silent to full."
+        },
+        {
+          "role": "input-coupling-cap",
+          "description": "10uF through-hole electrolytic input coupling capacitor",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C46867109",
+          "specs": { "capacitance": "10uF", "voltageV": 50, "package": "D5xL11mm" },
+          "mounting": "through_hole",
+          "rationale": "DC-blocking at the input keeps the source's DC offset out of the amplifier."
+        },
+        {
+          "role": "output-coupling-cap",
+          "description": "220uF through-hole electrolytic output coupling capacitor",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C49304869",
+          "specs": { "capacitance": "220uF", "voltageV": 10, "package": "D5xL11mm" },
+          "mounting": "through_hole",
+          "rationale": "220uF couples the amplified signal to the speaker while blocking the LM386 output DC bias."
+        },
+        {
+          "role": "hf-bypass-cap",
+          "description": "100nF through-hole HF bypass capacitor",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C1620061",
+          "specs": { "capacitance": "100nF", "voltageV": 50, "package": "P=2.5mm" },
+          "mounting": "through_hole",
+          "rationale": "100nF from pin 7 to GND filters supply noise and stabilizes the gain block."
+        },
+        {
+          "role": "audio-input-connector",
+          "description": "Female 2.54mm 1x4 header for audio input",
+          "count": 1,
+          "mandatory": false,
+          "recommendedLcscId": "C7423131",
+          "specs": { "pitchMm": 2.54, "pins": 4, "gender": "female" },
+          "mounting": "through_hole",
+          "gender": "female",
+          "rationale": "A female header accepts a male pin jumpers for the audio input pair."
+        },
+        {
+          "role": "speaker-connector",
+          "description": "5.0mm 2-pin screw terminal for the speaker",
+          "count": 1,
+          "mandatory": false,
+          "recommendedLcscId": "C474942",
+          "specs": { "pitchMm": 5, "pins": 2, "currentA": 24 },
+          "mounting": "through_hole",
+          "gender": "any",
+          "rationale": "KF128H screw terminals land speaker leads without soldering."
+        }
+      ],
+      "keyRules": [
+        "Input and output coupling caps MUST block DC in both directions (signal chain is capacitively coupled end-to-end)",
+        "Speaker MUST be 4-8 ohm; the LM386 heatsink tab MUST have copper pour for 1W output",
+        "Gain-set components MUST match the LM386 datasheet pinout (pins 1-8 network)",
+        "Through-hole caps MUST use the polarity marking: stripe on the negative side"
+      ]
+    },
+    {
+      "id": "ch340c-usb-uart-bridge",
+      "name": "CH340C USB-UART Bridge",
+      "titleZh": "CH340C USB 转串口桥接",
+      "category": "interface",
+      "tags": ["ch340", "usb-uart", "uart", "serial", "bridge"],
+      "summary": "USB-to-serial bridge: CH340C (SOP-16) or CH340N (SOP-8) with a USB-C 16P receptacle and 5.1k ohm CC pulldowns, 100nF VCC/V3 decoupling, and 220R/1k series resistors on TX/RX for host protection.",
+      "voltageRangeV": { "min": 4.75, "max": 5.25 },
+      "slots": [
+        {
+          "role": "usb-uart-bridge",
+          "description": "CH340C USB-to-UART bridge in SOP-16",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C84681",
+          "alternatives": ["C2977777"],
+          "specs": { "package": "SOP-16", "usbToUart": true },
+          "mounting": "smd",
+          "requiredCapabilities": { "usb_uart": true },
+          "rationale": "CH340C integrates USB transceiver plus UART with hardware flow control; CH340N is the SOP-8 variant."
+        },
+        {
+          "role": "usb-c-receptacle",
+          "description": "16-pin USB Type-C receptacle for the USB link",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C2765186",
+          "specs": { "pins": 16, "mounting": "smd" },
+          "mounting": "smd",
+          "gender": "female",
+          "requiredCapabilities": { "usb_c": true },
+          "rationale": "The 16P receptacle exposes USB 2.0 signals plus VBUS/CC for cable attachment."
+        },
+        {
+          "role": "cc-pulldown-resistor",
+          "description": "5.1k ohm 0603 pulldown from CC1 and CC2 to GND",
+          "count": 2,
+          "mandatory": true,
+          "recommendedLcscId": "C23186",
+          "specs": { "ohms": 5100, "package": "0603" },
+          "mounting": "smd",
+          "rationale": "Device-side CC pulldowns request 5V VBUS from the host cable."
+        },
+        {
+          "role": "vcc-v3-decoupling",
+          "description": "100nF decoupling on VCC and V3 domains",
+          "count": 2,
+          "mandatory": true,
+          "recommendedLcscId": "C14663",
+          "specs": { "capacitance": "100nF", "package": "0603", "voltageV": 50 },
+          "mounting": "smd",
+          "rationale": "Separate 100nF caps on VCC and V3 keep the digital and PLL domains quiet."
+        },
+        {
+          "role": "tx-series-resistor",
+          "description": "220 ohm 0603 series resistor on TX",
+          "count": 1,
+          "mandatory": false,
+          "recommendedLcscId": "C22962",
+          "specs": { "ohms": 220, "package": "0603" },
+          "mounting": "smd",
+          "rationale": "220R limits current into the host RX pin during hot-plug events."
+        },
+        {
+          "role": "rx-series-resistor",
+          "description": "1k ohm 0603 series resistor on RX",
+          "count": 1,
+          "mandatory": false,
+          "recommendedLcscId": "C21190",
+          "specs": { "ohms": 1000, "package": "0603" },
+          "mounting": "smd",
+          "rationale": "1k protects the bridge RX input from external driver contention."
+        }
+      ],
+      "keyRules": [
+        "Both CC lines MUST carry 5.1k pulldowns for device-side USB-C operation",
+        "V3 (PLL supply) MUST have its own 100nF cap adjacent to the pin",
+        "TX/RX series resistors MUST sit within 5mm of the bridge pins",
+        "USB D+/D- MUST be a matched differential pair with no via stubs"
+      ]
+    },
+    {
+      "id": "header-and-terminal-io",
+      "name": "Board-Edge Headers & Screw Terminals",
+      "titleZh": "板边排针与螺钉端子",
+      "category": "connector",
+      "tags": ["header", "terminal", "connector", "io", "board-edge", "screw-terminal"],
+      "summary": "Board-edge interconnect kit: right-angle female 2.54mm headers (FH-1x3-F / FH-1x4-F) mate with male pins on the partner board, while 5.08mm screw terminals (WJ500V/KF128H) land external wiring - female gender keeps exposed male pins off this board.",
+      "voltageRangeV": { "min": 0, "max": 24 },
+      "slots": [
+        {
+          "role": "female-header-1x3",
+          "description": "Right-angle (board-edge) female 1x3 2.54mm header",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C49286700",
+          "specs": { "pitchMm": 2.54, "pins": 3, "orientation": "board-edge", "gender": "female" },
+          "mounting": "through_hole",
+          "gender": "female",
+          "rationale": "Right-angle female headers let the board slide into a card-edge mating connector."
+        },
+        {
+          "role": "female-header-1x4-th",
+          "description": "Straight female 1x4 2.54mm THT header",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C7423131",
+          "specs": { "pitchMm": 2.54, "pins": 4, "gender": "female" },
+          "mounting": "through_hole",
+          "gender": "female",
+          "rationale": "A straight female header mates with male pins on cables or partner boards."
+        },
+        {
+          "role": "female-header-1x4-ra",
+          "description": "Right-angle female 1x4 2.54mm header",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C49286701",
+          "specs": { "pitchMm": 2.54, "pins": 4, "orientation": "board-edge", "gender": "female" },
+          "mounting": "through_hole",
+          "gender": "female",
+          "rationale": "Second right-angle header for power/IO grouping at the board edge."
+        },
+        {
+          "role": "screw-terminal-2p",
+          "description": "5.0mm 2-pin screw terminal for external wiring",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C474942",
+          "specs": { "pitchMm": 5, "pins": 2, "currentA": 24 },
+          "mounting": "through_hole",
+          "gender": "any",
+          "rationale": "KF128H 5.0mm screw terminals land external power/signal wires without soldering."
+        },
+        {
+          "role": "screw-terminal-3p",
+          "description": "5.08mm 3-pin screw terminal for external wiring",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C72334",
+          "specs": { "pitchMm": 5.08, "pins": 3 },
+          "mounting": "through_hole",
+          "gender": "any",
+          "rationale": "WJ500V 5.08mm 3-pin terminal groups power + signal for field wiring."
+        }
+      ],
+      "keyRules": [
+        "Female (FH-x-F) headers MUST be used at board edges - the mating male pin lives on the partner board so no male pins are exposed on this board",
+        "Right-angle (弯插) headers MUST keep the connector body inside the board outline with the mating direction facing outward",
+        "Screw terminal current rating MUST exceed the maximum external load current",
+        "Screw terminals carrying external wiring MUST keep >= 5.08mm clearance from low-voltage circuitry"
+      ]
+    },
+    {
+      "id": "status-led-and-tactile-io",
+      "name": "Status LED & Tactile Push Button",
+      "titleZh": "状态指示灯与轻触按键",
+      "category": "indicator",
+      "tags": ["led", "status", "tactile", "button", "indicator", "io"],
+      "summary": "Status indication and human input: a 0603/0402 status LED (red/green) with a 330R/1k current-limiting resistor, plus an SMD/through-hole tactile push button with a 10k pullup for a debounced active-low input.",
+      "voltageRangeV": { "min": 2, "max": 5.5 },
+      "slots": [
+        {
+          "role": "status-led",
+          "description": "0603 status LED (red or green)",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C2286",
+          "alternatives": ["C12624", "C74339", "C965793"],
+          "specs": { "color": "red", "package": "0603" },
+          "mounting": "smd",
+          "requiredCapabilities": { "led": true },
+          "rationale": "Red denotes power/status; C12624/C965793 swap in green, C74339/C965793 are the 0402 size variants."
+        },
+        {
+          "role": "led-current-limit-resistor",
+          "description": "330R or 1k current-limiting resistor in series with the LED",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C23138",
+          "alternatives": ["C21190"],
+          "specs": { "ohms": 330, "package": "0603" },
+          "mounting": "smd",
+          "rationale": "330R gives ~10mA at 5V for a red LED; 1k dims it for low-brightness indicators."
+        },
+        {
+          "role": "tactile-push-button",
+          "description": "Tactile push button for reset/user input",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C21262538",
+          "alternatives": ["C10850"],
+          "mounting": "any",
+          "rationale": "TS-1187A is the SMD tactile; SW-6x6 is the through-hole alternative."
+        },
+        {
+          "role": "switch-pullup-resistor",
+          "description": "10k ohm pullup to VCC on the switch input",
+          "count": 1,
+          "mandatory": true,
+          "recommendedLcscId": "C25804",
+          "specs": { "ohms": 10000, "package": "0603" },
+          "mounting": "smd",
+          "rationale": "10k pullup to VCC makes the switch active-low and defines the released state."
+        }
+      ],
+      "keyRules": [
+        "LED current MUST be limited to <= 20mA by the series resistor calculation",
+        "Switch input MUST be active-low to GND with a 10k pullup defining the idle state",
+        "Switch input MUST be debounced in firmware (20-40ms) or with an RC + Schmitt trigger",
+        "LED polarity MUST follow the schematic: anode toward the resistor when driven from VCC"
+      ]
+    }
+  ]
+}

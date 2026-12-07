@@ -8,8 +8,8 @@
 
 | 节点 | 角色定位 | 硬件 / 系统规格 | 磁盘现状 | 说明 |
 | :--- | :--- | :--- | :--- | :--- |
-| **本机** | 控制与编辑节点 | 2 vCPU / ~1.9 GiB RAM（+ 2 GiB Swap） | `/` 49 GB（剩余 ~9.0 GB） | 仅做代码编辑、读取搜索、Git、GitHub 发布与轻量检查；**严禁运行重负载** |
-| **远端 `mayx`** | 主力算力与 EDA 节点 | Ubuntu 26.04.1 LTS (Resolute Raccoon) x86_64；AMD Ryzen 7 6800H（16 线程 / Radeon 680M）；14 GiB RAM（无 Swap） | ext4 `/` 22 GB（已用 ~12 GB / 剩余 ~9 GB，重启后实测） | 通过 `~/.ssh/config`（`Host mayx`）以**系统 sshd** 免密连接（Tailscale 网络通道，Tailscale SSH 已关闭，无需浏览器授权）；承担所有依赖安装、构建、测试与 `lceda-pro` 运行 |
+| **本机** | 控制与编辑节点 | 2 vCPU / ~1.9 GiB RAM（+ 2 GiB Swap） | `/` 49 GB（已用 38 GB / 剩余 9.4 GB，80%） | 仅做代码编辑、读取搜索、Git、GitHub 发布与轻量检查；**严禁运行重负载** |
+| **远端 `mayx`** | 主力算力与 EDA 节点 | Ubuntu 26.04.1 LTS (Resolute Raccoon) x86_64；AMD Ryzen 7 6800H（16 线程 / Radeon 680M）；14 GiB RAM（无 Swap） | ext4 `/` 22 GB（已用 15 GB / 剩余 6.1 GB，71%） | 通过 `~/.ssh/config`（`Host mayx`）以**系统 sshd** 免密连接（Tailscale 网络通道，Tailscale SSH 已关闭，无需浏览器授权）；承担所有依赖安装、构建、测试与 `lceda-pro` 运行 |
 
 - **源码真值与同步策略**：本地仓库根目录为 Git 与源码真值，GitHub 公开仓库为 `https://github.com/mayixuanemail-web/jlc`（分支 `main`）；通过 [`scripts/mayx.sh`](../scripts/mayx.sh) 的 `rsync --delete --exclude-from=.mayxignore` 同步至 `mayx:~/jlc`，重依赖（`node_modules/`、`.venv/` 等）仅保留在 `mayx`。
 
@@ -34,9 +34,9 @@
 
 | 项目 | 当前值 / 配置详情 |
 | :--- | :--- |
-| **版本与内核** | **`v4.1.123`**（`4.1.123.e61f456f`，Electron `36.3.1`），高于推荐使用基线 `v4.1.118+` |
-| **安装目录** | `~/.local/opt/lceda-pro`（官方 Linux x64 归档 SHA256 校验：`8528e56cec0ad2462c1d09811237a5722de74d47b3a96f1a5f0410367f57eabe`；`ldd` 共享库全部满足） |
-| **CLI 启动包装** | `~/.local/bin/lceda-pro`：自动设置 `ELECTRON_DISABLE_SANDBOX=1` 适配 Ubuntu 26.04 userns 限制；当 SSH 会话未设置 `DISPLAY` / `WAYLAND_DISPLAY` 时，自动通过 `xvfb-run -a -s "-screen 0 1280x800x24"` 提供虚拟 X11 并原样透传全部参数 |
+| **版本与内核** | **`v4.1.126`**（`4.1.126.e878aa07`），高于推荐使用基线 `v4.1.118+` |
+| **安装目录** | `/opt/apps/lceda-pro/lceda-pro`（系统级安装二进制；共享库全部满足） |
+| **CLI 启动包装** | `~/.local/bin/lceda-pro`：指向 `/opt/apps/lceda-pro/lceda-pro`，自动设置 `ELECTRON_DISABLE_SANDBOX=1` 适配 Ubuntu 26.04 userns 限制；当 SSH 会话未设置 `DISPLAY` / `WAYLAND_DISPLAY` 时，自动通过 `xvfb-run -a -s "-screen 0 1280x800x24"` 提供虚拟 X11 并原样透传全部参数 |
 | **桌面入口** | `~/.local/share/applications/lceda-pro.desktop` |
 | **运行模式** | `HALF_OFFLINE` |
 | **已验证能力** | 离线命令（`--help`、`doctor`、`mode query`、`doc api`、`doc format`、`--mcp --help`）；无头桥接全链路（`Xvfb :99` + `lceda-pro --owner --disable-gpu --gtk-version=3` → `open --headless true` → `invoke` → `session close --destroy` → `stop`） |
@@ -45,7 +45,7 @@
 
 | 工具 | 版本 | 路径 / 安装方式 |
 | :--- | :--- | :--- |
-| `node` | `v22.23.5` | `/usr/bin/node` |
+| `node` | `v24.22.3` | `/usr/bin/node` |
 | `npm` | `10.9.9` | `/usr/bin/npm` |
 | `corepack` | `0.36.0` | `/usr/bin/corepack` |
 | `pnpm` | `12.26.0` | `~/.local/bin/pnpm`（经 `corepack enable --install-directory ~/.local/bin pnpm` 启用） |
@@ -107,7 +107,7 @@
 # 5. 持久无头桥接会话模式（需在同一 Xvfb 显示编号下启动 --owner，用完务必关闭会话并 stop）
 ./scripts/mayx.sh exec '
   Xvfb :99 -screen 0 1280x800x24 >/tmp/xvfb99.log 2>&1 &
-  DISPLAY=:99 ELECTRON_DISABLE_SANDBOX=1 "$HOME/.local/opt/lceda-pro/lceda-pro" --owner --disable-gpu --gtk-version=3 >/tmp/lceda-owner.log 2>&1 &
+  DISPLAY=:99 ELECTRON_DISABLE_SANDBOX=1 "/opt/apps/lceda-pro/lceda-pro" --owner --disable-gpu --gtk-version=3 >/tmp/lceda-owner.log 2>&1 &
   # 随后使用 DISPLAY=:99 lceda-pro doctor / open --headless true / invoke / session close --destroy / stop
 '
 ```
@@ -148,3 +148,4 @@
 | `2026-12-05 10:04` | `mayx` | 检测并登记 `mayx` 上的 DeepSeek Harness CLI（`dsh`）：全局 npm 包 `@deepseek-ai/dsh@0.2.3-alpha.3`（CLI 入口 `~/.local/bin/dsh`）实测 `--version` / `--help` 可用，`~/.dsh` 配置目录已初始化；本文档新增 3.5 节资源条目 | 通过（CLI 版本与帮助实测可用；无运行态进程 / 系统服务 / 端口占用） |
 | `2026-12-05 10:14` | `mayx` | 在 mayx 的 dsh web profile（`~/.dsh/profiles/web/cordis.patch.yml`）接入星辰语义大模型 Chat Completions API：注册 `llm-pi-ai` 路由 `xing`（`openai-completions`，`baseURL https://api-maas.teleai.com.cn/v1/`，5 模型）与默认模型 `xing4.1-preview`；API Key 以 `XING_API_KEY` 凭证引用写入 `~/.dsh/.credentials.yaml`（原 records 保留）；配置参照本机已验证的同名集成 | 通过（`--dump-config` 组合校验、`dsh web` 干净启动与监听、5 模型从 mayx 实测 HTTP 200、凭证文件 YAML 解析 OK） |
 | `2026-12-05 14:40` | 本机 & `mayx` | Web UI 扩展（M6–M8）：新增 `packages/api`（`@jlc/api`，`node:http` 零依赖 HTTP 服务层：项目注册、作业模型（分钟级编译 → 202+SSE 进度）、IR 只读端点、产物下载防穿越、audit 端点）与 `packages/web`（`@jlc/web`，Vite + React 五视图 SPA）；`docs/development-plan.md` 追加第 8 节边界对齐（B1–B4）与 M6–M8 里程碑；在 `mayx` 经 `pnpm install` 安装前端依赖（`react`/`react-dom`/`vite`/`@vitejs/plugin-react`/`jsdom`/`@testing-library`）并回拉同步 `pnpm-lock.yaml`；无新增系统包（纯 JS 依赖）；验收记录 `docs/milestones/m{6,7,8}-acceptance.md` 落盘并归档 `m{6,7,8}-accepted` 标签推送 origin | 通过（`pnpm install --frozen-lockfile && pnpm -r build && pnpm -r typecheck && pnpm test:unit` 22 文件 157/157 全绿；`test:e2e:api` 2/2 真实引擎全链路（105.7s 直达 GATE3_APPROVED + 409 串行）；`pgrep` 零残留进程；隐私审计零命中） |
+| `2026-12-06 15:30` | 本机 & `mayx` | 升级对齐 `mayx` `lceda-pro` 系统级二进制至 `v4.1.126`（`4.1.126.e878aa07`，`/opt/apps/lceda-pro/lceda-pro`）并重建 `~/.local/bin/lceda-pro` 无头包装脚本（`ELECTRON_DISABLE_SANDBOX=1` + 无显示环境自动 `xvfb-run`），同步 Node.js `v24.22.3` 与双端磁盘实测；由本地 `dsh`（`xing4.1-preview`）主导完成 MCP 主力交互式 BOM 选型优化（WP1–WP4：`@jlc/bridge` v4.1.126 兼容与中文冷启动重试、`@jlc/ir` `BomPreferencesSchema`、`@jlc/catalog` 57 颗黄金目录与三级约束仲裁/RF 模组策略、`@jlc/workflow` 协商与 `DEF-06` 诊断透传、`@jlc/mcp` 8→13 工具含 `wish_init`/`wish_get_schema`/`wish_analyze_bom`/`wish_search_parts`/`wish_propose_bom`、以及 `.agents/skills/hardware-wish/SKILL.md`） | 通过（`mayx` 10/10 包 `build` & `typecheck` 全过；24 文件 212/212 单测全绿；`bridge.e2e.test.ts` + `catalog.e2e.test.ts` 2 文件 4/4 实机全绿，含 57/57 黄金目录批量实库几何校验与 `0603`+易焊+国产 BLE MCU 实库锁定；`NO_XVFB`、零存活 `cli` 会话、零残留临时文件；隐私审计零命中） |

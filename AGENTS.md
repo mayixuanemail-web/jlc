@@ -22,6 +22,7 @@
   - Never pull `node_modules/`, `.venv/`, `venv/`, or `.git/` back to local.
   - Check `./scripts/mayx.sh df` before installing large dependencies.
   - Run `./scripts/mayx.sh clean` (or `--all` to also wipe remote `.venv`/`node_modules`) when `mayx` free space drops low.
+- **User GUI & Session Isolation on `mayx`**: When `mayx` runs an active desktop `lceda-pro` session (`origin: "user"`), never execute blanket `pkill lceda-pro` or `lceda-pro stop`. Check `pgrep -fa "Xvfb" || echo NO_XVFB` **before** running `lceda-pro session list --json` (as the CLI wrapper spawns a transient `xvfb-run` under headless SSH), and close only orphaned `origin: "cli"` sessions by explicit `--session <id> --destroy`.
 
 ## Security
 
@@ -42,6 +43,7 @@
 - Load and follow [`.agents/skills/mayx-remote/SKILL.md`](./.agents/skills/mayx-remote/SKILL.md) whenever executing remote commands, syncing changes, pulling build artifacts, installing system dependencies, or troubleshooting `mayx` connectivity.
 - Load and follow [`.agents/skills/lceda-pro-runtime/SKILL.md`](./.agents/skills/lceda-pro-runtime/SKILL.md) whenever modifying `lceda-pro` bridge/catalog calls, `.eprj3`/`.esch2`/`.epcb2` parsers, schematic/PCB compilers, or live headless E2E tests.
 - Load and follow [`.agents/skills/agent-e2e-testing/SKILL.md`](./.agents/skills/agent-e2e-testing/SKILL.md) whenever orchestrating external `dsh` agents on `mayx` to run black-box E2E tests of `jlc-wish-mcp` / `jlc-wish` / `hardware-wish`.
+- Load and follow [`.agents/skills/dsh-dev-delegation/SKILL.md`](./.agents/skills/dsh-dev-delegation/SKILL.md) whenever orchestrating local `dsh` (`xing`) headless coding WPs, prompt fencing, or `mayx` closed-loop verification.
 - Development roadmap & milestone exit criteria: [`docs/development-plan.md`](./docs/development-plan.md).
 - Current host/software inventory & change log: [`docs/environment.md`](./docs/environment.md).
 - `JLCEDACli` & `.eprj3` technical baseline: [`docs/jlceda-cli-eprj3-reference.md`](./docs/jlceda-cli-eprj3-reference.md).

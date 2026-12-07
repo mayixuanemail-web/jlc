@@ -57,6 +57,43 @@ export const ManufacturingRulesSchema = z.object({
   copperToEdgeMil: z.number().finite().positive().default(12),
 });
 
+export const BomSelectionGoalSchema = z.enum([
+  'easy_solder',
+  'high_integration',
+  'low_cost',
+  'compact',
+  'jlc_basic_first',
+  'domestic_first',
+]);
+export type BomSelectionGoal = z.infer<typeof BomSelectionGoalSchema>;
+
+export const ComponentOriginSchema = z.enum(['domestic', 'international', 'any']);
+export type ComponentOrigin = z.infer<typeof ComponentOriginSchema>;
+
+export const PassivePackageSchema = z.enum([
+  '0402',
+  '0603',
+  '0805',
+  '1206',
+  'through_hole',
+]);
+export type PassivePackage = z.infer<typeof PassivePackageSchema>;
+
+export const SolderabilityLevelSchema = z.enum(['easy', 'medium', 'hard']);
+export type SolderabilityLevel = z.infer<typeof SolderabilityLevelSchema>;
+
+export const BomPreferencesSchema = z.object({
+  goals: z.array(BomSelectionGoalSchema).optional(),
+  preferredPassivePackage: PassivePackageSchema.optional(),
+  allowedPassivePackages: z.array(PassivePackageSchema).optional(),
+  origin: ComponentOriginSchema.optional(),
+  preferBasicParts: z.boolean().optional(),
+  avoidPackages: z.array(z.string().min(1)).optional(),
+  allowBareRfChip: z.boolean().optional(),
+  naturalLanguageNotes: z.array(z.string().min(1)).optional(),
+});
+export type BomPreferences = z.infer<typeof BomPreferencesSchema>;
+
 export const BomRequirementSchema = z.object({
   role: z.string().min(1),
   description: z.string().min(1),
@@ -66,6 +103,19 @@ export const BomRequirementSchema = z.object({
   specs: z
     .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
     .default({}),
+  category: z.string().min(1).optional(),
+  preferredPackage: z.string().min(1).optional(),
+  origin: ComponentOriginSchema.optional(),
+  requiredFeatures: z.array(z.string().min(1)).optional(),
+  preferModule: z.boolean().optional(),
+  goals: z.array(BomSelectionGoalSchema).optional(),
+  strictConstraints: z.boolean().optional(),
+  id: z.string().min(1).optional(),
+  gender: z.enum(['male', 'female', 'any']).optional(),
+  requiredCapabilities: z
+    .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+    .optional(),
+  mounting: z.enum(['smd', 'through_hole', 'any']).optional(),
 });
 
 export const HardwareSpecSchema = z.object({
@@ -86,6 +136,7 @@ export const HardwareSpecSchema = z.object({
   powerRails: z.array(PowerRailSchema).min(1),
   interfaces: z.array(ExternalInterfaceSchema).default([]),
   bomRequirements: z.array(BomRequirementSchema).default([]),
+  bomPreferences: BomPreferencesSchema.optional(),
   acceptanceNotes: z.array(z.string()).default([]),
 });
 

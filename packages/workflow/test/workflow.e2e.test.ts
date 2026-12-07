@@ -111,6 +111,7 @@ describe('@jlc/workflow live headless E2E on mayx', () => {
         expect(res.state.projectArtifacts).toBeDefined();
         assertAllManufacturingArtifacts(res.state.projectArtifacts!);
       } finally {
+        await mgr.dispose();
         rmSync(dir, { recursive: true, force: true });
       }
     },
@@ -185,6 +186,7 @@ describe('@jlc/workflow live headless E2E on mayx', () => {
         expect(synced.state.gates.gate2).toBeUndefined();
         expect(synced.state.gates.gate3).toBeUndefined();
       } finally {
+        await mgr.dispose();
         rmSync(dir, { recursive: true, force: true });
       }
     },

@@ -34,6 +34,7 @@ import {
   parsePcbDrcDetailedResponse,
   runPcbDrcDetailed,
   savePcbDocument,
+  searchDevices,
   setPcbCanvasOrigin,
   startCalculatingRatlines,
   waitForSchDocsConsistent,
@@ -843,5 +844,121 @@ describe('@jlc/bridge session lifecycle, daemon guards, and PCB/API wrappers', (
       { visible: [2, 4, 6, 11, 12, 47, 48], active: 2 },
       { visible: [1, 2, 3, 4, 5, 6, 11, 12, 47, 48], active: 1 },
     ]);
+  });
+
+  it('retries searchDevices on v4.1.126 Chinese cold-start error and forwards args', async () => {
+    const searchCalls: Array<{ keyword: string; itemsOfPage: number; page: number }> = [];
+    let coldStart = true;
+    const fakeEda = {
+      lib_Device: {
+        search: vi.fn(async (keyword: string, _libraryUuid: unknown, _u1: unknown, _u2: unknown, itemsOfPage: number, page: number) => {
+          searchCalls.push({ keyword, itemsOfPage, page });
+          if (coldStart) {
+            coldStart = false;
+            throw new Error('库列表尚未初始化，请稍后重试');
+          }
+          return [{ uuid: 'dev-9', name: keyword, supplierId: 'C12345' }];
+        }),
+      },
+      sys_Timer: {
+        setTimeoutTimer: vi.fn(async (_name: string, _ms: number, resolve: () => void) => resolve()),
+      },
+    };
+
+    const session: ManagedSession = {
+      sessionId: 's-lib',
+      renderId: 3,
+      headless: true,
+      path: '',
+      runner: new CliRunner({ executable: '/mock/lceda-pro' }),
+      invoke: vi.fn(async (code: string, opts?: { args?: Record<string, unknown> }) => {
+        const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (
+          ...args: string[]
+        ) => (eda: unknown, __CLI__: { args: Record<string, unknown> }) => Promise<unknown>;
+        const fn = new AsyncFunction('eda', '__CLI__', code);
+        return await fn(fakeEda, { args: opts?.args ?? {} });
+      }) as unknown as ManagedSession['invoke'],
+    };
+
+    const devices = await searchDevices(session, '100nF 0603', { itemsOfPage: 5, page: 2 });
+
+    expect(fakeEda.lib_Device.search).toHaveBeenCalledTimes(2);
+    expect(fakeEda.sys_Timer.setTimeoutTimer).toHaveBeenCalledTimes(1);
+    expect(searchCalls).toEqual([
+      { keyword: '100nF 0603', itemsOfPage: 5, page: 2 },
+      { keyword: '100nF 0603', itemsOfPage: 5, page: 2 },
+    ]);
+    expect(devices).toEqual([{ uuid: 'dev-9', name: '100nF 0603', supplierId: 'C12345' }]);
+  });
+
+  it('searchDevices still retries on DOCUMENT_NOT_READY code for older versions', async () => {
+    let calls = 0;
+    const fakeEda = {
+      lib_Device: {
+        search: vi.fn(async () => {
+          calls += 1;
+          if (calls === 1) {
+            const err = new Error('document not ready') as Error & { code?: string };
+            err.code = 'DOCUMENT_NOT_READY';
+            throw err;
+          }
+          return [];
+        }),
+      },
+      sys_Timer: {
+        setTimeoutTimer: vi.fn(async (_name: string, _ms: number, resolve: () => void) => resolve()),
+      },
+    };
+
+    const session: ManagedSession = {
+      sessionId: 's-lib-2',
+      renderId: 4,
+      headless: true,
+      path: '',
+      runner: new CliRunner({ executable: '/mock/lceda-pro' }),
+      invoke: vi.fn(async (code: string, opts?: { args?: Record<string, unknown> }) => {
+        const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (
+          ...args: string[]
+        ) => (eda: unknown, __CLI__: { args: Record<string, unknown> }) => Promise<unknown>;
+        const fn = new AsyncFunction('eda', '__CLI__', code);
+        return await fn(fakeEda, { args: opts?.args ?? {} });
+      }) as unknown as ManagedSession['invoke'],
+    };
+
+    const devices = await searchDevices(session, '100nF');
+    expect(calls).toBe(2);
+    expect(devices).toEqual([]);
+  });
+
+  it('searchDevices throws immediately on unrelated errors without waiting', async () => {
+    const fakeEda = {
+      lib_Device: {
+        search: vi.fn(async () => {
+          throw new Error('network down');
+        }),
+      },
+      sys_Timer: {
+        setTimeoutTimer: vi.fn(),
+      },
+    };
+
+    const session: ManagedSession = {
+      sessionId: 's-lib-3',
+      renderId: 5,
+      headless: true,
+      path: '',
+      runner: new CliRunner({ executable: '/mock/lceda-pro' }),
+      invoke: vi.fn(async (code: string, opts?: { args?: Record<string, unknown> }) => {
+        const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (
+          ...args: string[]
+        ) => (eda: unknown, __CLI__: { args: Record<string, unknown> }) => Promise<unknown>;
+        const fn = new AsyncFunction('eda', '__CLI__', code);
+        return await fn(fakeEda, { args: opts?.args ?? {} });
+      }) as unknown as ManagedSession['invoke'],
+    };
+
+    await expect(searchDevices(session, 'cap', { maxRetries: 5 })).rejects.toThrow('network down');
+    expect(fakeEda.lib_Device.search).toHaveBeenCalledTimes(1);
+    expect(fakeEda.sys_Timer.setTimeoutTimer).not.toHaveBeenCalled();
   });
 });

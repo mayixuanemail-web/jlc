@@ -50,3 +50,4 @@ Thumbs.db
 # Workflow runtime state (generated on mayx during wish runs)
 state.json
 out/
+.jlc-cache/

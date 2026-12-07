@@ -24,6 +24,14 @@ export const LockedPinSchema = z.object({
   offsetSchUnits: Point2DSchema.optional(),
 });
 
+export const RequirementBindingSchema = z.object({
+  reqId: z.string().min(1),
+  role: z.string().min(1),
+  count: z.number().int().positive(),
+  partKey: z.string().min(1),
+  lcscId: LcscIdSchema,
+});
+
 export const LockedPartSchema = z.object({
   partKey: z.string().min(1),
   lcscId: LcscIdSchema,
@@ -38,6 +46,8 @@ export const LockedPartSchema = z.object({
   pins: z.array(LockedPinSchema).min(1),
   footprintBboxMil: BBoxSchema,
   verifiedAt: z.string().min(1),
+  dfmWarnings: z.array(z.string()).optional(),
+  recommendedEdgeOrientationDeg: z.record(z.string(), z.number().finite()).optional(),
 });
 
 export const BomLockSchema = z.object({
@@ -47,9 +57,11 @@ export const BomLockSchema = z.object({
     .regex(/^[a-zA-Z0-9-]+$/, 'Project name must match ^[a-zA-Z0-9-]+$'),
   specSha256: Sha256Schema,
   parts: z.array(LockedPartSchema).min(1),
+  requirementBindings: z.array(RequirementBindingSchema).optional(),
 });
 
 export type PinElectricalType = z.infer<typeof PinElectricalTypeSchema>;
 export type LockedPin = z.infer<typeof LockedPinSchema>;
+export type RequirementBinding = z.infer<typeof RequirementBindingSchema>;
 export type LockedPart = z.infer<typeof LockedPartSchema>;
 export type BomLock = z.infer<typeof BomLockSchema>;

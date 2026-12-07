@@ -6,6 +6,7 @@ import {
   WishInputSchema,
   evaluateV1Guardrails,
   parseYamlFile,
+  sha256CanonicalJson,
   type HardwareSpec,
 } from '../src/index.js';
 
@@ -156,5 +157,95 @@ describe('bench-01-usbc-ldo fixtures & V1 guardrails', () => {
     const res = evaluateV1Guardrails(spec);
     expect(res.ok).toBe(true);
     expect(res.warnings.map((w) => w.code)).toContain('W001');
+  });
+
+  it('keeps bench-01 spec.yaml canonical SHA-256 unchanged after schema extension', async () => {
+    const spec = await loadBenchSpec();
+    expect(sha256CanonicalJson(spec)).toBe(
+      '59d5b00bc352873119f285c30bdc1c3e0a410e65840d07a97b8683f481aa3ab6',
+    );
+  });
+
+  it('accepts bomPreferences and extended bomRequirements through parse and V1 guardrails', async () => {
+    const base = await loadBenchSpec();
+    const parsed = HardwareSpecSchema.parse({
+      ...base,
+      bomPreferences: {
+        goals: ['easy_solder', 'high_integration'],
+        preferredPassivePackage: '0603',
+        allowedPassivePackages: ['0402', '0603'],
+        origin: 'domestic',
+        preferBasicParts: true,
+        avoidPackages: ['through_hole'],
+        allowBareRfChip: false,
+        naturalLanguageNotes: ['0603 only for hand solderability'],
+      },
+      bomRequirements: [
+        ...base.bomRequirements,
+        {
+          role: 'mcu_ble',
+          description: 'BLE-capable domestic MCU',
+          category: 'mcu',
+          preferredPackage: 'QFN-28',
+          origin: 'domestic',
+          requiredFeatures: ['ble'],
+          preferModule: true,
+          goals: ['high_integration'],
+          strictConstraints: true,
+          count: 1,
+        },
+      ],
+    });
+
+    expect(parsed.bomPreferences?.preferredPassivePackage).toBe('0603');
+    expect(parsed.bomPreferences?.goals).toEqual(['easy_solder', 'high_integration']);
+    expect(parsed.bomPreferences?.origin).toBe('domestic');
+    const mcu = parsed.bomRequirements[parsed.bomRequirements.length - 1]!;
+    expect(mcu.category).toBe('mcu');
+    expect(mcu.origin).toBe('domestic');
+    expect(mcu.requiredFeatures).toEqual(['ble']);
+    expect(mcu.goals).toEqual(['high_integration']);
+
+    const res = evaluateV1Guardrails(parsed);
+    expect(res.ok).toBe(true);
+  });
+
+  it('rejects invalid bomPreferences / bomRequirements enum values via safeParse', () => {
+    const minimal = {
+      projectName: 'prefs-reject',
+      title: 'Prefs Reject',
+      summary: 'Invalid enum values must be rejected',
+      estimatedComponentCount: 5,
+      maxVoltageV: 5,
+      board: { layers: 2, widthMm: 30, heightMm: 20 },
+      powerRails: [
+        { name: 'VCC', nominalVoltageV: 5, maxCurrentMa: 500, source: 'input' },
+        { name: 'GND', nominalVoltageV: 0, maxCurrentMa: 500, source: 'ground' },
+      ],
+    };
+
+    const badPackage = HardwareSpecSchema.safeParse({
+      ...minimal,
+      bomPreferences: { preferredPassivePackage: '0501' },
+    });
+    expect(badPackage.success).toBe(false);
+
+    const badOrigin = HardwareSpecSchema.safeParse({
+      ...minimal,
+      bomPreferences: { origin: 'usa' },
+    });
+    expect(badOrigin.success).toBe(false);
+
+    const badGoal = HardwareSpecSchema.safeParse({
+      ...minimal,
+      bomPreferences: { goals: ['easy_solder', 'waterproof'] },
+    });
+    expect(badGoal.success).toBe(false);
+
+    const badReqOrigin = HardwareSpecSchema.safeParse({
+      ...minimal,
+      bomRequirements: [{ role: 'r', description: 'd', origin: 'europe' }],
+    });
+    expect(badReqOrigin.success).toBe(false);
   });
 });

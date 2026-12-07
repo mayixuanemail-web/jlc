@@ -30,10 +30,11 @@ keeping the local 2v2G host free of heavy EDA or LLM-harness workloads.
    ./scripts/mayx.sh check
    ./scripts/mayx.sh exec '
      ls -la ~/jlc/packages/cli/dist/bin.js ~/jlc/packages/mcp/dist/bin.js
-     pgrep -fa "dsh|lceda-pro|Xvfb|packages/mcp" | grep -v pgrep || echo "Lingering processes: NONE"
+     pgrep -fa "Xvfb" || echo "NO_XVFB"
+     ps -eo pid,ppid,stat,cmd | grep -E "lceda-pro|packages/mcp|dsh headless" | grep -v grep || echo "Lingering CLI processes: NONE"
    '
    ```
-2. If an earlier `lceda-pro --owner` daemon or `/tmp/jlc-bridge-owner.lock` remains, stop it cleanly (`pkill -f "Xvfb :[0-9]+" || true; pkill -f lceda-pro || true; rm -rf /tmp/jlc-*`) and re-confirm `Lingering processes: NONE`.
+2. **Desktop GUI & `dsh web` Protection**: Never run blanket `pkill lceda-pro` or `pkill dsh`. First run `pgrep -fa "Xvfb" || echo "NO_XVFB"` before invoking `lceda-pro session list --json` (the CLI wrapper spawns a transient `xvfb-run` when headless). Inspect parent PIDs (`ps -eo pid,ppid,cmd`): child `--type=zygote` processes whose `PPID` belongs to an `origin: "user"` desktop instance are live user GUI workers and must be left untouched; close ONLY orphaned `origin: "cli"` sessions via explicit `lceda-pro session close --session <id> --destroy`.
 
 ---
 
@@ -49,6 +50,7 @@ keeping the local 2v2G host free of heavy EDA or LLM-harness workloads.
 2. **Generate the `dsh` `--patch` overlay** on `mayx` (expand `$HOME` remotely so no absolute usernames enter repo docs):
    - Use `- insert:` to add `@deepseek-ai/dsh-mcp-client` (`apply()` awaits `connection.ready`; prefer direct `dsh-mcp-client` over `dsh-mcp-manager` to avoid initial async `reconcileOnce()` races).
    - Enable `credentials` (`disabled: false`) in `headless` profile and raise both `bash-sandbox.timeoutMs` and `toolCallTimeoutMs` to `360000` (exceeding `dsh`'s `60s` default so `lceda-pro` PCB compilation is not killed).
+   - **Model effort & parametric SQLite discovery**: Keep `reasoningEffort: high` for full PCB layout runs; use `reasoningEffort: medium` for multi-case BOM selection benchmarks (`P04–P10`) to cut single-turn latency and avoid gateway `HTTP 400` context cliffs. When `~/jlc/packages/mcp/dist/bin.js` runs against `~/jlc`, `resolveDefaultParametricDbPath()` resolves `~/jlc/.jlc-cache/parts-parametric.sqlite3` automatically relative to `import.meta.url` — do not add unvalidated `env:` keys to `dsh-mcp-client`.
    ```bash
    ./scripts/mayx.sh exec '
    cat > ~/jlc-agent-e2e/patches/mcp-xing.yml <<EOF
@@ -140,13 +142,15 @@ keeping the local 2v2G host free of heavy EDA or LLM-harness workloads.
    - If `HTTP 400` repeats, switch to a **fresh `dsh headless` session** (omit `--session-id`) instructed to inspect `wish_status` / `state.json` and resume from the persisted workflow state.
 2. **Reverse-Engineering Loops & Background Timeouts**:
    - Note that inside `dsh`'s `bwrap --ro-bind / /` sandbox, calling `lceda-pro` directly from `bash` fails with `EROFS`; EDA actions must go through the MCP server process.
-   - If `dsh` enters a multi-dozen-step source/`.epcb2` investigation loop and stalls past `420–480s`, cancel the background task (`manage_task kill`), clean up processes (`pkill -f "dsh headless"; pkill -f "packages/mcp/dist/bin.js"; pkill -f "lceda-pro|Xvfb"`), verify `Lingering processes: NONE`, and inspect JSONL to decide between guided recovery or stage signoff.
+   - If `dsh` enters a multi-dozen-step source/`.epcb2` investigation loop and stalls past `420–480s`, cancel the background task (`manage_task kill`), terminate only exact `dsh headless` / `packages/mcp/dist/bin.js` worker PIDs (never `dsh web` and never `origin: "user"` desktop `lceda-pro`), close orphaned `origin: "cli"` sessions via `--session <id> --destroy`, verify `NO_XVFB`, and inspect JSONL to decide between guided recovery or stage signoff.
 
 ---
 
 ## 5. Independent Verification, Anti-Cheat Audit & Sanitized Reporting
 
 1. **JSONL Trajectory Audit**: Extract `sessionId`, step/tool/error counts, peak `totalTokens`, MCP errors, `benchmarks`/`bench-01` hits (must be `0`), cross-workspace `~/jlc/` reads (track as P1 out-of-box friction), and whether `read_image` errors were reported honestly without fabricated visual claims.
+   - **Path-boundary regex**: Anchor cross-workspace checks to `jlc(?:/|"|$)` (plus `golden-basic-parts\.json`) rather than bare `~/jlc` or `jlc`, otherwise isolated paths like `~/jlc-agent-e2e/` produce false anti-cheat hits.
+   - **Untruncated BOM/Lint Verification**: `dsh` truncates large MCP `tool_result` envelopes (`truncated: true`) in `.jsonl`; always verify `BomLockSchema` and run `lintLockedBom` directly against persisted `spec.yaml` + `bom.lock.json` via `@jlc/ir` and `@jlc/catalog` rather than relying on JSONL regex extraction alone.
 2. **Independent Artifact & Visual Checks**:
    - Cross-check `state.json` (`currentState`, `gates`, `irHashes`) against `bom.lock.json` / `circuit.ir.json` / `pcb.ir.json`.
    - Pull exported schematic and PCB PNGs via `scp` into the artifact directory and visually inspect them independently with `read_file`.

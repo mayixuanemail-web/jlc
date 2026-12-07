@@ -37,3 +37,4 @@ coverage/
 state.json
 out/
 bom.lock.json
+.jlc-cache/

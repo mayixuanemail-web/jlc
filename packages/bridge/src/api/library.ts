@@ -187,7 +187,7 @@ return res ?? null;
 
 /**
  * Keyword search against LCSC catalog (`LIB_Device.search`), retrying on `DOCUMENT_NOT_READY`
- * during the ~2s client cold-start window.
+ * and the v4.1.126 Chinese cold-start message `库列表尚未初始化` during the client cold-start window.
  */
 export async function searchDevices(
   session: ManagedSession,
@@ -221,7 +221,12 @@ for (let attempt = 0; attempt <= maxRetries; attempt++) {
   } catch (e) {
     lastErr = e;
     const msg = String(e?.message || e);
-    if (attempt < maxRetries && (e?.code === 'DOCUMENT_NOT_READY' || msg.includes('DOCUMENT_NOT_READY'))) {
+    if (
+      attempt < maxRetries &&
+      (e?.code === 'DOCUMENT_NOT_READY' ||
+        msg.includes('DOCUMENT_NOT_READY') ||
+        msg.includes('库列表尚未初始化'))
+    ) {
       await new Promise(r => eda.sys_Timer.setTimeoutTimer('search-wait-' + Math.random(), 600, r));
       continue;
     }

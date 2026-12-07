@@ -10,6 +10,15 @@ import {
 
 export const MIN_SUPPORTED_VERSION = '4.1.118';
 
+/** Default system-level owner binary candidates for the JLCEDA Pro edition. */
+export const DEFAULT_LCEDA_SYSTEM_OWNER_PATHS = [
+  '/opt/lceda-pro/lceda-pro',
+  '/opt/apps/lceda-pro/lceda-pro',
+] as const;
+
+/** Default system-level owner binary candidates for the EasyEDA Pro edition. */
+export const DEFAULT_EASYEDA_SYSTEM_OWNER_PATHS = ['/opt/easyeda-pro/easyeda-pro'] as const;
+
 export type CliEdition = 'lceda' | 'easyeda';
 export type SupportedMode = 'HALF_OFFLINE' | 'OFFLINE';
 
@@ -191,19 +200,27 @@ function inferEditionFromPathOrProduct(
     : 'lceda';
 }
 
-function resolveOwnerBinary(
+export function resolveOwnerBinary(
   edition: CliEdition,
   home: string,
+  systemCandidates?: readonly string[],
 ): string | undefined {
+  // Callers (notably unit tests) may inject system candidates to isolate the
+  // resolution from the host machine's real /opt installs.
+  const systemPaths =
+    systemCandidates ??
+    (edition === 'lceda'
+      ? DEFAULT_LCEDA_SYSTEM_OWNER_PATHS
+      : DEFAULT_EASYEDA_SYSTEM_OWNER_PATHS);
   const candidates =
     edition === 'lceda'
       ? [
           join(home, '.local', 'opt', 'lceda-pro', 'lceda-pro'),
-          '/opt/lceda-pro/lceda-pro',
+          ...systemPaths,
         ]
       : [
           join(home, '.local', 'opt', 'easyeda-pro', 'easyeda-pro'),
-          '/opt/easyeda-pro/easyeda-pro',
+          ...systemPaths,
         ];
   for (const p of candidates) {
     if (isExecutableFile(p)) {
@@ -223,6 +240,13 @@ export async function detectCli(
   const env = options?.env ?? process.env;
   const home = env.HOME ?? homedir();
   const exeSuffix = process.platform === 'win32' ? '.exe' : '';
+
+  // v4.1.126 system-level Electron binaries abort with SUID sandbox crashes when
+  // probed headlessly; disable the sandbox on Linux unless the caller overrode it.
+  const runnerEnv =
+    process.platform === 'linux'
+      ? { ...env, ELECTRON_DISABLE_SANDBOX: env.ELECTRON_DISABLE_SANDBOX ?? '1' }
+      : env;
 
   const probeTargets: Array<{
     path: string;
@@ -255,6 +279,7 @@ export async function detectCli(
             join(home, '.local', 'opt', 'lceda-pro', 'lceda-pro'),
             '/usr/local/bin/lceda-pro',
             '/opt/lceda-pro/lceda-pro',
+            '/opt/apps/lceda-pro/lceda-pro',
             join(home, '.local', 'bin', 'easyeda-pro'),
             join(home, '.local', 'opt', 'easyeda-pro', 'easyeda-pro'),
             '/usr/local/bin/easyeda-pro',
@@ -294,7 +319,7 @@ export async function detectCli(
 
     const runner = new CliRunner({
       executable: target.path,
-      env,
+      env: runnerEnv,
       defaultTimeoutMs: 15_000,
     });
     let helpStdout = '';
@@ -343,7 +368,7 @@ export async function detectCli(
   if (options?.queryDoctor || options?.queryMode) {
     const runner = new CliRunner({
       executable: selected.executable,
-      env,
+      env: runnerEnv,
       defaultTimeoutMs: 15_000,
     });
     if (options.queryDoctor) {

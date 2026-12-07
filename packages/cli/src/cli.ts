@@ -307,400 +307,407 @@ export async function runCli(
       );
     }
 
+    const ownsManager = deps.workflowManager === undefined;
     const manager = deps.workflowManager ?? new WorkflowManager();
     const cmd = parsed.positionals[0]!;
 
-    switch (cmd) {
-      case 'init': {
-        assertAllowedFlags(
-          parsed.usedFlags,
-          ['title', 'prompt', 'name'],
-          'init',
-        );
-        assertExactPositionals(
-          parsed.positionals,
-          2,
-          'jlc-wish init <dir> [--title <title>] [--prompt <prompt>] [--name <projectName>]',
-        );
-        const dir = parsed.positionals[1]!;
+    try {
+      switch (cmd) {
+        case 'init': {
+          assertAllowedFlags(
+            parsed.usedFlags,
+            ['title', 'prompt', 'name'],
+            'init',
+          );
+          assertExactPositionals(
+            parsed.positionals,
+            2,
+            'jlc-wish init <dir> [--title <title>] [--prompt <prompt>] [--name <projectName>]',
+          );
+          const dir = parsed.positionals[1]!;
 
-        let wishOverride: WishInput | undefined;
-        if (parsed.title !== undefined || parsed.prompt !== undefined) {
-          if (
-            parsed.title === undefined ||
-            parsed.title.trim().length === 0 ||
-            parsed.prompt === undefined ||
-            parsed.prompt.trim().length === 0
-          ) {
+          let wishOverride: WishInput | undefined;
+          if (parsed.title !== undefined || parsed.prompt !== undefined) {
+            if (
+              parsed.title === undefined ||
+              parsed.title.trim().length === 0 ||
+              parsed.prompt === undefined ||
+              parsed.prompt.trim().length === 0
+            ) {
+              throw new CliStructuredError(
+                'INVALID_USAGE',
+                'Both --title and --prompt must be non-empty when creating wish.yaml',
+              );
+            }
+            wishOverride = {
+              schemaVersion: '1.0.0',
+              projectName: parsed.name ?? deriveProjectNameFromDir(dir),
+              title: parsed.title,
+              prompt: parsed.prompt,
+              constraints: [],
+              targetApps: [],
+            };
+          } else if (parsed.name !== undefined) {
             throw new CliStructuredError(
               'INVALID_USAGE',
-              'Both --title and --prompt must be non-empty when creating wish.yaml',
+              '--name requires --title and --prompt when creating wish.yaml',
             );
           }
-          wishOverride = {
-            schemaVersion: '1.0.0',
-            projectName: parsed.name ?? deriveProjectNameFromDir(dir),
-            title: parsed.title,
-            prompt: parsed.prompt,
-            constraints: [],
-            targetApps: [],
-          };
-        } else if (parsed.name !== undefined) {
-          throw new CliStructuredError(
-            'INVALID_USAGE',
-            '--name requires --title and --prompt when creating wish.yaml',
-          );
-        }
 
-        const state = await manager.initProject(dir, wishOverride);
-        if (jsonMode) {
-          io.stdout(
-            JSON.stringify({
-              ok: true,
-              command: 'init',
-              projectDir: state.projectDir,
-              state,
-            }),
-          );
-        } else {
-          io.stdout(
-            `Initialized project "${state.projectName}" at ${state.projectDir} (state=${state.currentState})`,
-          );
-        }
-        return 0;
-      }
-
-      case 'spec': {
-        assertAllowedFlags(parsed.usedFlags, [], 'spec');
-        assertExactPositionals(parsed.positionals, 2, 'jlc-wish spec <dir>');
-        const dir = parsed.positionals[1]!;
-        const state = await manager.validateSpecStage(dir);
-        if (jsonMode) {
-          io.stdout(
-            JSON.stringify({
-              ok: true,
-              command: 'spec',
-              projectDir: state.projectDir,
-              state,
-            }),
-          );
-        } else {
-          io.stdout(
-            `Validated spec.yaml for "${state.projectName}" (state=${state.currentState})`,
-          );
-        }
-        return 0;
-      }
-
-      case 'bom': {
-        const sub = parsed.positionals[1];
-        if (sub !== 'resolve') {
-          throw new CliStructuredError(
-            'INVALID_USAGE',
-            'Expected "jlc-wish bom resolve <dir>"',
-          );
-        }
-        assertAllowedFlags(parsed.usedFlags, [], 'bom resolve');
-        assertExactPositionals(
-          parsed.positionals,
-          3,
-          'jlc-wish bom resolve <dir>',
-        );
-        const dir = parsed.positionals[2]!;
-        const { state, bomLock } = await manager.resolveBomStage(dir);
-        if (jsonMode) {
-          io.stdout(
-            JSON.stringify({
-              ok: true,
-              command: 'bom resolve',
-              projectDir: state.projectDir,
-              partCount: bomLock.parts.length,
-              state,
-              bomLock,
-            }),
-          );
-        } else {
-          io.stdout(
-            `Locked ${bomLock.parts.length} BOM part(s) for "${state.projectName}" (state=${state.currentState})`,
-          );
-        }
-        return 0;
-      }
-
-      case 'gate': {
-        const sub = parsed.positionals[1];
-        if (sub === 'status') {
-          assertAllowedFlags(parsed.usedFlags, [], 'gate status');
-          assertExactPositionals(
-            parsed.positionals,
-            3,
-            'jlc-wish gate status <dir>',
-          );
-          const dir = parsed.positionals[2]!;
-          const status = await manager.getStatus(dir);
+          const state = await manager.initProject(dir, wishOverride);
           if (jsonMode) {
             io.stdout(
               JSON.stringify({
                 ok: true,
-                command: 'gate status',
-                projectDir: status.state.projectDir,
-                state: status.state,
-                invalidatedGates: status.invalidatedGates,
-                reasons: status.reasons,
-              }),
-            );
-          } else {
-            const inv =
-              status.invalidatedGates.length > 0
-                ? ` invalidated=[${status.invalidatedGates.join(', ')}]`
-                : '';
-            io.stdout(
-              `Project "${status.state.projectName}" state=${status.state.currentState}${inv}`,
-            );
-          }
-          return 0;
-        }
-
-        if (sub === 'approve') {
-          assertAllowedFlags(parsed.usedFlags, ['by'], 'gate approve');
-          assertExactPositionals(
-            parsed.positionals,
-            4,
-            'jlc-wish gate approve <1|2|3> <dir> [--by <name>]',
-          );
-          const gate = normalizeGateArg(parsed.positionals[2]!);
-          const dir = parsed.positionals[3]!;
-          const state = await manager.approveGate(
-            dir,
-            gate,
-            parsed.by !== undefined ? { approvedBy: parsed.by } : undefined,
-          );
-          if (jsonMode) {
-            io.stdout(
-              JSON.stringify({
-                ok: true,
-                command: 'gate approve',
+                command: 'init',
                 projectDir: state.projectDir,
-                gate,
                 state,
               }),
             );
           } else {
             io.stdout(
-              `Approved ${gate} for "${state.projectName}" (state=${state.currentState})`,
+              `Initialized project "${state.projectName}" at ${state.projectDir} (state=${state.currentState})`,
             );
           }
           return 0;
         }
 
-        throw new CliStructuredError(
-          'INVALID_USAGE',
-          'Expected "jlc-wish gate <status|approve> ..."',
-        );
-      }
-
-      case 'sch': {
-        if (parsed.positionals[1] !== 'compile') {
-          throw new CliStructuredError(
-            'INVALID_USAGE',
-            'Expected "jlc-wish sch compile <dir>"',
-          );
-        }
-        assertAllowedFlags(parsed.usedFlags, [], 'sch compile');
-        assertExactPositionals(
-          parsed.positionals,
-          3,
-          'jlc-wish sch compile <dir>',
-        );
-        const dir = parsed.positionals[2]!;
-        const { state, result } = await manager.compileSchematicStage(dir);
-        if (jsonMode) {
-          io.stdout(
-            JSON.stringify({
-              ok: true,
-              command: 'sch compile',
-              projectDir: state.projectDir,
-              state,
-              manifestPath: state.projectArtifacts?.manifestPath,
-              schematicPng: state.projectArtifacts?.schematicPng,
-              roundsUsed: result.roundsUsed,
-            }),
-          );
-        } else {
-          io.stdout(
-            `Compiled & verified schematic for "${state.projectName}" (state=${state.currentState}, rounds=${result.roundsUsed})`,
-          );
-        }
-        return 0;
-      }
-
-      case 'pcb': {
-        if (parsed.positionals[1] !== 'compile') {
-          throw new CliStructuredError(
-            'INVALID_USAGE',
-            'Expected "jlc-wish pcb compile <dir>"',
-          );
-        }
-        assertAllowedFlags(parsed.usedFlags, [], 'pcb compile');
-        assertExactPositionals(
-          parsed.positionals,
-          3,
-          'jlc-wish pcb compile <dir>',
-        );
-        const dir = parsed.positionals[2]!;
-        const { state, result } = await manager.compilePcbStage(dir);
-        if (jsonMode) {
-          io.stdout(
-            JSON.stringify({
-              ok: true,
-              command: 'pcb compile',
-              projectDir: state.projectDir,
-              state,
-              artifacts: state.projectArtifacts,
-              roundsUsed: result.roundsUsed,
-              unroutedRatlines: result.unroutedRatlines,
-            }),
-          );
-        } else {
-          io.stdout(
-            `Compiled & delivered PCB for "${state.projectName}" (state=${state.currentState}, rounds=${result.roundsUsed})`,
-          );
-        }
-        return 0;
-      }
-
-      case 'run': {
-        assertAllowedFlags(parsed.usedFlags, ['auto'], 'run');
-        assertExactPositionals(
-          parsed.positionals,
-          2,
-          'jlc-wish run <dir> [--auto]',
-        );
-        const dir = parsed.positionals[1]!;
-        const res = await manager.runWorkflow(dir, { auto: parsed.auto });
-        if (jsonMode) {
-          io.stdout(
-            JSON.stringify({
-              ok: true,
-              command: 'run',
-              projectDir: res.state.projectDir,
-              pausedAtGate: res.pausedAtGate,
-              state: res.state,
-            }),
-          );
-        } else {
-          const pauseNote = res.pausedAtGate
-            ? ` (paused at ${res.pausedAtGate})`
-            : '';
-          io.stdout(
-            `Workflow "${res.state.projectName}" state=${res.state.currentState}${pauseNote}`,
-          );
-        }
-        return 0;
-      }
-
-      case 'audit': {
-        assertAllowedFlags(parsed.usedFlags, ['circuit'], 'audit');
-        assertExactPositionals(
-          parsed.positionals,
-          2,
-          'jlc-wish audit <eprj3Dir> [--circuit <circuit.ir.json>]',
-        );
-        const eprj3Dir = resolve(parsed.positionals[1]!);
-        if (!existsSync(eprj3Dir) || !statSync(eprj3Dir).isDirectory()) {
-          throw new CliStructuredError(
-            'INVALID_IR_FILE',
-            `Missing or non-directory .eprj3 path: ${eprj3Dir}`,
-            { eprj3Dir },
-          );
-        }
-
-        let circuitIR: CircuitIR | undefined;
-        if (parsed.circuit !== undefined) {
-          const circuitPath = resolve(parsed.circuit);
-          if (!existsSync(circuitPath)) {
-            throw new CliStructuredError(
-              'INVALID_IR_FILE',
-              `Missing circuit.ir.json file: ${circuitPath}`,
-              { circuitPath },
-            );
-          }
-          try {
-            circuitIR = await parseJsonFile(circuitPath, CircuitIRSchema);
-          } catch (err) {
-            throw new CliStructuredError(
-              'INVALID_IR_FILE',
-              `Invalid circuit.ir.json (${circuitPath}): ${err instanceof Error ? err.message : String(err)}`,
-              { circuitPath },
-            );
-          }
-        }
-
-        const project = await loadEprj3Project(eprj3Dir);
-        const hasPcbInManifest =
-          Object.keys(project.manifest.profile?.pcbs ?? {}).length > 0;
-        const stage: 'schematic' | 'full' =
-          project.pcbs.length === 0 &&
-          !hasPcbInManifest &&
-          project.sheets.length > 0
-            ? 'schematic'
-            : 'full';
-        const audit = runAllOfflineGates(project, {
-          ...(circuitIR ? { circuitIR } : {}),
-          stage,
-        });
-
-        if (!audit.ok) {
-          const failedGates = audit.gates
-            .filter((g) => !g.ok)
-            .map((g) => g.gateId);
+        case 'spec': {
+          assertAllowedFlags(parsed.usedFlags, [], 'spec');
+          assertExactPositionals(parsed.positionals, 2, 'jlc-wish spec <dir>');
+          const dir = parsed.positionals[1]!;
+          const state = await manager.validateSpecStage(dir);
           if (jsonMode) {
-            io.stderr(
+            io.stdout(
               JSON.stringify({
-                ok: false,
-                error: {
-                  code: 'AUDIT_FAILED',
-                  message: `Offline audit failed for ${eprj3Dir} (failedGates=[${failedGates.join(', ')}], netlistOk=${audit.netlistAudit.ok})`,
-                  details: {
-                    eprj3Dir,
-                    stage,
-                    gates: audit.gates,
-                    netlistAudit: audit.netlistAudit,
-                    totalDurationMs: audit.totalDurationMs,
-                  },
-                },
+                ok: true,
+                command: 'spec',
+                projectDir: state.projectDir,
+                state,
               }),
             );
           } else {
-            io.stderr(formatAuditSummary(eprj3Dir, audit));
+            io.stdout(
+              `Validated spec.yaml for "${state.projectName}" (state=${state.currentState})`,
+            );
           }
-          return 1;
+          return 0;
         }
 
-        if (jsonMode) {
-          io.stdout(
-            JSON.stringify({
-              ok: true,
-              command: 'audit',
-              eprj3Dir,
-              stage,
-              gates: audit.gates,
-              netlistAudit: audit.netlistAudit,
-              totalDurationMs: audit.totalDurationMs,
-            }),
+        case 'bom': {
+          const sub = parsed.positionals[1];
+          if (sub !== 'resolve') {
+            throw new CliStructuredError(
+              'INVALID_USAGE',
+              'Expected "jlc-wish bom resolve <dir>"',
+            );
+          }
+          assertAllowedFlags(parsed.usedFlags, [], 'bom resolve');
+          assertExactPositionals(
+            parsed.positionals,
+            3,
+            'jlc-wish bom resolve <dir>',
           );
-        } else {
-          io.stdout(formatAuditSummary(eprj3Dir, audit));
+          const dir = parsed.positionals[2]!;
+          const { state, bomLock } = await manager.resolveBomStage(dir);
+          if (jsonMode) {
+            io.stdout(
+              JSON.stringify({
+                ok: true,
+                command: 'bom resolve',
+                projectDir: state.projectDir,
+                partCount: bomLock.parts.length,
+                state,
+                bomLock,
+              }),
+            );
+          } else {
+            io.stdout(
+              `Locked ${bomLock.parts.length} BOM part(s) for "${state.projectName}" (state=${state.currentState})`,
+            );
+          }
+          return 0;
         }
-        return 0;
-      }
 
-      default:
-        throw new CliStructuredError(
-          'INVALID_USAGE',
-          `Unknown subcommand "${cmd}". Run with --help for usage.`,
-          { command: cmd },
-        );
+        case 'gate': {
+          const sub = parsed.positionals[1];
+          if (sub === 'status') {
+            assertAllowedFlags(parsed.usedFlags, [], 'gate status');
+            assertExactPositionals(
+              parsed.positionals,
+              3,
+              'jlc-wish gate status <dir>',
+            );
+            const dir = parsed.positionals[2]!;
+            const status = await manager.getStatus(dir);
+            if (jsonMode) {
+              io.stdout(
+                JSON.stringify({
+                  ok: true,
+                  command: 'gate status',
+                  projectDir: status.state.projectDir,
+                  state: status.state,
+                  invalidatedGates: status.invalidatedGates,
+                  reasons: status.reasons,
+                }),
+              );
+            } else {
+              const inv =
+                status.invalidatedGates.length > 0
+                  ? ` invalidated=[${status.invalidatedGates.join(', ')}]`
+                  : '';
+              io.stdout(
+                `Project "${status.state.projectName}" state=${status.state.currentState}${inv}`,
+              );
+            }
+            return 0;
+          }
+
+          if (sub === 'approve') {
+            assertAllowedFlags(parsed.usedFlags, ['by'], 'gate approve');
+            assertExactPositionals(
+              parsed.positionals,
+              4,
+              'jlc-wish gate approve <1|2|3> <dir> [--by <name>]',
+            );
+            const gate = normalizeGateArg(parsed.positionals[2]!);
+            const dir = parsed.positionals[3]!;
+            const state = await manager.approveGate(
+              dir,
+              gate,
+              parsed.by !== undefined ? { approvedBy: parsed.by } : undefined,
+            );
+            if (jsonMode) {
+              io.stdout(
+                JSON.stringify({
+                  ok: true,
+                  command: 'gate approve',
+                  projectDir: state.projectDir,
+                  gate,
+                  state,
+                }),
+              );
+            } else {
+              io.stdout(
+                `Approved ${gate} for "${state.projectName}" (state=${state.currentState})`,
+              );
+            }
+            return 0;
+          }
+
+          throw new CliStructuredError(
+            'INVALID_USAGE',
+            'Expected "jlc-wish gate <status|approve> ..."',
+          );
+        }
+
+        case 'sch': {
+          if (parsed.positionals[1] !== 'compile') {
+            throw new CliStructuredError(
+              'INVALID_USAGE',
+              'Expected "jlc-wish sch compile <dir>"',
+            );
+          }
+          assertAllowedFlags(parsed.usedFlags, [], 'sch compile');
+          assertExactPositionals(
+            parsed.positionals,
+            3,
+            'jlc-wish sch compile <dir>',
+          );
+          const dir = parsed.positionals[2]!;
+          const { state, result } = await manager.compileSchematicStage(dir);
+          if (jsonMode) {
+            io.stdout(
+              JSON.stringify({
+                ok: true,
+                command: 'sch compile',
+                projectDir: state.projectDir,
+                state,
+                manifestPath: state.projectArtifacts?.manifestPath,
+                schematicPng: state.projectArtifacts?.schematicPng,
+                roundsUsed: result.roundsUsed,
+              }),
+            );
+          } else {
+            io.stdout(
+              `Compiled & verified schematic for "${state.projectName}" (state=${state.currentState}, rounds=${result.roundsUsed})`,
+            );
+          }
+          return 0;
+        }
+
+        case 'pcb': {
+          if (parsed.positionals[1] !== 'compile') {
+            throw new CliStructuredError(
+              'INVALID_USAGE',
+              'Expected "jlc-wish pcb compile <dir>"',
+            );
+          }
+          assertAllowedFlags(parsed.usedFlags, [], 'pcb compile');
+          assertExactPositionals(
+            parsed.positionals,
+            3,
+            'jlc-wish pcb compile <dir>',
+          );
+          const dir = parsed.positionals[2]!;
+          const { state, result } = await manager.compilePcbStage(dir);
+          if (jsonMode) {
+            io.stdout(
+              JSON.stringify({
+                ok: true,
+                command: 'pcb compile',
+                projectDir: state.projectDir,
+                state,
+                artifacts: state.projectArtifacts,
+                roundsUsed: result.roundsUsed,
+                unroutedRatlines: result.unroutedRatlines,
+              }),
+            );
+          } else {
+            io.stdout(
+              `Compiled & delivered PCB for "${state.projectName}" (state=${state.currentState}, rounds=${result.roundsUsed})`,
+            );
+          }
+          return 0;
+        }
+
+        case 'run': {
+          assertAllowedFlags(parsed.usedFlags, ['auto'], 'run');
+          assertExactPositionals(
+            parsed.positionals,
+            2,
+            'jlc-wish run <dir> [--auto]',
+          );
+          const dir = parsed.positionals[1]!;
+          const res = await manager.runWorkflow(dir, { auto: parsed.auto });
+          if (jsonMode) {
+            io.stdout(
+              JSON.stringify({
+                ok: true,
+                command: 'run',
+                projectDir: res.state.projectDir,
+                pausedAtGate: res.pausedAtGate,
+                state: res.state,
+              }),
+            );
+          } else {
+            const pauseNote = res.pausedAtGate
+              ? ` (paused at ${res.pausedAtGate})`
+              : '';
+            io.stdout(
+              `Workflow "${res.state.projectName}" state=${res.state.currentState}${pauseNote}`,
+            );
+          }
+          return 0;
+        }
+
+        case 'audit': {
+          assertAllowedFlags(parsed.usedFlags, ['circuit'], 'audit');
+          assertExactPositionals(
+            parsed.positionals,
+            2,
+            'jlc-wish audit <eprj3Dir> [--circuit <circuit.ir.json>]',
+          );
+          const eprj3Dir = resolve(parsed.positionals[1]!);
+          if (!existsSync(eprj3Dir) || !statSync(eprj3Dir).isDirectory()) {
+            throw new CliStructuredError(
+              'INVALID_IR_FILE',
+              `Missing or non-directory .eprj3 path: ${eprj3Dir}`,
+              { eprj3Dir },
+            );
+          }
+
+          let circuitIR: CircuitIR | undefined;
+          if (parsed.circuit !== undefined) {
+            const circuitPath = resolve(parsed.circuit);
+            if (!existsSync(circuitPath)) {
+              throw new CliStructuredError(
+                'INVALID_IR_FILE',
+                `Missing circuit.ir.json file: ${circuitPath}`,
+                { circuitPath },
+              );
+            }
+            try {
+              circuitIR = await parseJsonFile(circuitPath, CircuitIRSchema);
+            } catch (err) {
+              throw new CliStructuredError(
+                'INVALID_IR_FILE',
+                `Invalid circuit.ir.json (${circuitPath}): ${err instanceof Error ? err.message : String(err)}`,
+                { circuitPath },
+              );
+            }
+          }
+
+          const project = await loadEprj3Project(eprj3Dir);
+          const hasPcbInManifest =
+            Object.keys(project.manifest.profile?.pcbs ?? {}).length > 0;
+          const stage: 'schematic' | 'full' =
+            project.pcbs.length === 0 &&
+            !hasPcbInManifest &&
+            project.sheets.length > 0
+              ? 'schematic'
+              : 'full';
+          const audit = runAllOfflineGates(project, {
+            ...(circuitIR ? { circuitIR } : {}),
+            stage,
+          });
+
+          if (!audit.ok) {
+            const failedGates = audit.gates
+              .filter((g) => !g.ok)
+              .map((g) => g.gateId);
+            if (jsonMode) {
+              io.stderr(
+                JSON.stringify({
+                  ok: false,
+                  error: {
+                    code: 'AUDIT_FAILED',
+                    message: `Offline audit failed for ${eprj3Dir} (failedGates=[${failedGates.join(', ')}], netlistOk=${audit.netlistAudit.ok})`,
+                    details: {
+                      eprj3Dir,
+                      stage,
+                      gates: audit.gates,
+                      netlistAudit: audit.netlistAudit,
+                      totalDurationMs: audit.totalDurationMs,
+                    },
+                  },
+                }),
+              );
+            } else {
+              io.stderr(formatAuditSummary(eprj3Dir, audit));
+            }
+            return 1;
+          }
+
+          if (jsonMode) {
+            io.stdout(
+              JSON.stringify({
+                ok: true,
+                command: 'audit',
+                eprj3Dir,
+                stage,
+                gates: audit.gates,
+                netlistAudit: audit.netlistAudit,
+                totalDurationMs: audit.totalDurationMs,
+              }),
+            );
+          } else {
+            io.stdout(formatAuditSummary(eprj3Dir, audit));
+          }
+          return 0;
+        }
+
+        default:
+          throw new CliStructuredError(
+            'INVALID_USAGE',
+            `Unknown subcommand "${cmd}". Run with --help for usage.`,
+            { command: cmd },
+          );
+      }
+    } finally {
+      if (ownsManager) {
+        await manager.dispose();
+      }
     }
   } catch (err) {
     const envelope = extractErrorEnvelope(err);

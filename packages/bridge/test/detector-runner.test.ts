@@ -1,3 +1,6 @@
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   assertFormatValidateResult,
@@ -10,6 +13,8 @@ import {
   evaluateDetectedEditions,
   parseCliEnvelope,
   parseCliVersion,
+  resolveOwnerBinary,
+  DEFAULT_LCEDA_SYSTEM_OWNER_PATHS,
   type DetectedCandidate,
 } from '../src/index.js';
 
@@ -181,4 +186,96 @@ describe('@jlc/bridge detector and runner', () => {
       ),
     ).toThrowError(expect.objectContaining({ code: 'FORMAT_VALIDATE_FAILED' }));
   });
+
+  it('resolveOwnerBinary prefers home install and isolates system-level candidates', () => {
+    const fakeHome = mkdtempSync(join(tmpdir(), 'jlc-resolve-owner-'));
+    try {
+      // Inject empty system candidates so the assertions never leak a host
+      // install (e.g. a real /opt/apps/lceda-pro/lceda-pro on the runner).
+      expect(resolveOwnerBinary('lceda', fakeHome, [])).toBeUndefined();
+      expect(resolveOwnerBinary('easyeda', fakeHome, [])).toBeUndefined();
+
+      const lcedaBin = join(fakeHome, '.local', 'opt', 'lceda-pro', 'lceda-pro');
+      mkdirSync(join(fakeHome, '.local', 'opt', 'lceda-pro'), { recursive: true });
+      writeFileSync(lcedaBin, '#!/bin/sh\n');
+      chmodSync(lcedaBin, 0o755);
+      expect(resolveOwnerBinary('lceda', fakeHome, [])).toBe(lcedaBin);
+
+      const easyedaBin = join(fakeHome, '.local', 'opt', 'easyeda-pro', 'easyeda-pro');
+      mkdirSync(join(fakeHome, '.local', 'opt', 'easyeda-pro'), { recursive: true });
+      writeFileSync(easyedaBin, '#!/bin/sh\n');
+      chmodSync(easyedaBin, 0o755);
+      expect(resolveOwnerBinary('easyeda', fakeHome, [])).toBe(easyedaBin);
+
+      // Home install absent: falls back to injected system-level candidates,
+      // mirroring the /opt/apps/lceda-pro/lceda-pro fallback without touching
+      // the host filesystem state.
+      const fakeSystemAppsBin = join(fakeHome, 'opt', 'apps', 'lceda-pro', 'lceda-pro');
+      mkdirSync(join(fakeHome, 'opt', 'apps', 'lceda-pro'), { recursive: true });
+      writeFileSync(fakeSystemAppsBin, '#!/bin/sh\n');
+      chmodSync(fakeSystemAppsBin, 0o755);
+      expect(
+        resolveOwnerBinary('lceda', join(fakeHome, 'missing-home'), [fakeSystemAppsBin]),
+      ).toBe(fakeSystemAppsBin);
+      expect(DEFAULT_LCEDA_SYSTEM_OWNER_PATHS).toEqual([
+        '/opt/lceda-pro/lceda-pro',
+        '/opt/apps/lceda-pro/lceda-pro',
+      ]);
+    } finally {
+      rmSync(fakeHome, { recursive: true, force: true });
+    }
+  });
+
+  it.skipIf(process.platform !== 'linux')(
+    'detectCli injects ELECTRON_DISABLE_SANDBOX=1 for --help probes and respects overrides',
+    async () => {
+      const fakeHome = mkdtempSync(join(tmpdir(), 'jlc-detect-cli-'));
+      try {
+        const fakeCli = join(fakeHome, 'lceda-pro');
+        const sandboxOut = join(fakeHome, 'sandbox.txt');
+        writeFileSync(
+          fakeCli,
+          `#!/bin/sh\necho 'JLCEDA Pro 4.1.126.abcdef'\nif [ -n "$SANDBOX_OUT" ]; then echo "$ELECTRON_DISABLE_SANDBOX" > "$SANDBOX_OUT"; fi\n`,
+        );
+        chmodSync(fakeCli, 0o755);
+
+        const info = await detectCli({
+          executablePath: fakeCli,
+          env: { HOME: fakeHome, SANDBOX_OUT: sandboxOut },
+        });
+        expect(info.version).toBe('4.1.126');
+        expect(info.edition).toBe('lceda');
+        // On hosts with a real system-level install (e.g. /opt/apps/lceda-pro),
+        // ownerExecutable legitimately points at that binary; otherwise it
+        // falls back to the probed executable.
+        expect(info.ownerExecutable).toBe(resolveOwnerBinary('lceda', fakeHome) ?? fakeCli);
+        expect(readFileSync(sandboxOut, 'utf8').trim()).toBe('1');
+
+        const sandboxOverride = join(fakeHome, 'sandbox-override.txt');
+        await detectCli({
+          executablePath: fakeCli,
+          env: {
+            HOME: fakeHome,
+            SANDBOX_OUT: sandboxOverride,
+            ELECTRON_DISABLE_SANDBOX: '0',
+          },
+        });
+        expect(readFileSync(sandboxOverride, 'utf8').trim()).toBe('0');
+
+        // A home install under ~/.local/opt/lceda-pro/lceda-pro is preferred over
+        // both the probe executable and any system-level candidate.
+        const homeBin = join(fakeHome, '.local', 'opt', 'lceda-pro', 'lceda-pro');
+        mkdirSync(join(fakeHome, '.local', 'opt', 'lceda-pro'), { recursive: true });
+        writeFileSync(homeBin, '#!/bin/sh\n');
+        chmodSync(homeBin, 0o755);
+        const homeInfo = await detectCli({
+          executablePath: fakeCli,
+          env: { HOME: fakeHome },
+        });
+        expect(homeInfo.ownerExecutable).toBe(homeBin);
+      } finally {
+        rmSync(fakeHome, { recursive: true, force: true });
+      }
+    },
+  );
 });
