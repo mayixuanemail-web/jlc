@@ -1,0 +1,230 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-08",
+  "rules": [
+    {
+      "id": "cc-pulldown-resistor",
+      "roles": ["cc_pulldown_resistor", "usbc_cc_pulldown", "cc_pulldown", "resistor_5k1"],
+      "aliases": ["5.1k cc", "cc1 pulldown", "cc2 pulldown", "type-c cc电阻"],
+      "description": "USB-C UFP 5.1kΩ 1% CC pulldown resistor (Basic preferred)",
+      "query": {
+        "category": "resistor",
+        "ohms": 5100,
+        "ohmsTolerancePct": 1,
+        "basicOnly": true,
+        "inStockOnly": true
+      },
+      "defaultPackage": "0603"
+    },
+    {
+      "id": "i2c-pullup-resistor",
+      "roles": ["i2c_pullup", "i2c_pullup_resistor", "resistor_4k7"],
+      "aliases": ["i2c上拉", "sda pullup", "scl pullup", "4.7k pullup"],
+      "description": "I2C bus pull-up resistor (4.7kΩ nominal, 2.2k–10kΩ acceptable)",
+      "query": {
+        "category": "resistor",
+        "ohms": 4700,
+        "ohmsMin": 2200,
+        "ohmsMax": 10000,
+        "basicOnly": true,
+        "inStockOnly": true
+      },
+      "defaultPackage": "0603"
+    },
+    {
+      "id": "logic-pullup-pulldown-10k",
+      "roles": ["pullup_resistor", "pulldown_resistor", "reset_pullup", "en_pullup", "resistor_10k"],
+      "aliases": ["10k上拉", "10k下拉", "复位上拉", "使能上拉"],
+      "description": "General 10kΩ logic pull-up / pull-down resistor",
+      "query": {
+        "category": "resistor",
+        "ohms": 10000,
+        "ohmsTolerancePct": 5,
+        "basicOnly": true,
+        "inStockOnly": true
+      },
+      "defaultPackage": "0603"
+    },
+    {
+      "id": "led-current-limit-resistor",
+      "roles": ["led_current_limit", "led_current_limit_resistor", "led_resistor", "resistor_1k"],
+      "aliases": ["led限流电阻", "指示灯限流", "1k限流"],
+      "description": "General indicator LED current-limiting resistor (1kΩ nominal for 3.3V/5V)",
+      "query": {
+        "category": "resistor",
+        "ohms": 1000,
+        "ohmsTolerancePct": 5,
+        "basicOnly": true,
+        "inStockOnly": true
+      },
+      "defaultPackage": "0603"
+    },
+    {
+      "id": "rs485-termination-resistor",
+      "roles": ["rs485_termination", "can_termination", "termination_resistor", "resistor_120r"],
+      "aliases": ["120欧终端电阻", "rs485终端", "can终端"],
+      "description": "RS-485 / CAN bus 120Ω differential termination resistor (>=0.25W preferred)",
+      "query": {
+        "category": "resistor",
+        "ohms": 120,
+        "ohmsTolerancePct": 2,
+        "minPowerW": 0.125,
+        "basicOnly": true,
+        "inStockOnly": true
+      },
+      "defaultPackage": "0805"
+    },
+    {
+      "id": "gate-series-resistor",
+      "roles": ["gate_resistor", "series_damping_resistor", "resistor_100r"],
+      "aliases": ["栅极电阻", "串阻", "100r"],
+      "description": "MOSFET gate / signal series damping resistor (100Ω nominal)",
+      "query": {
+        "category": "resistor",
+        "ohms": 100,
+        "ohmsTolerancePct": 5,
+        "basicOnly": true,
+        "inStockOnly": true
+      },
+      "defaultPackage": "0603"
+    },
+    {
+      "id": "current-sense-shunt-100mr",
+      "roles": ["current_sense_shunt", "shunt_resistor", "sense_resistor"],
+      "aliases": ["采样电阻", "检流电阻", "0.1欧采样"],
+      "description": "Low-ohm current-sense shunt resistor (0.1Ω >=0.5W, 1206/2512)",
+      "query": {
+        "category": "resistor",
+        "ohms": 0.1,
+        "ohmsTolerancePct": 2,
+        "minPowerW": 0.5,
+        "inStockOnly": true
+      },
+      "defaultPackage": "1206"
+    },
+    {
+      "id": "decoupling-cap-100nf",
+      "roles": ["decoupling_capacitor", "decoupling_cap", "vbus_filter_capacitor", "bypass_capacitor", "cap_100nf"],
+      "aliases": ["去耦电容", "旁路电容", "0.1uf", "100nf"],
+      "description": "Standard 100nF (>=16V) ceramic decoupling capacitor",
+      "query": {
+        "category": "capacitor",
+        "farads": 1e-7,
+        "faradsTolerancePct": 10,
+        "minVoltageV": 16,
+        "basicOnly": true,
+        "inStockOnly": true
+      },
+      "defaultPackage": "0603"
+    },
+    {
+      "id": "decoupling-cap-1uf",
+      "roles": ["cap_1uf", "ldo_bypass_cap", "sensor_decoupling_cap"],
+      "aliases": ["1uf电容", "1uf滤波"],
+      "description": "1µF (>=16V) ceramic bypass/filtering capacitor",
+      "query": {
+        "category": "capacitor",
+        "farads": 1e-6,
+        "faradsTolerancePct": 10,
+        "minVoltageV": 16,
+        "basicOnly": true,
+        "inStockOnly": true
+      },
+      "defaultPackage": "0603"
+    },
+    {
+      "id": "bulk-cap-10uf-lv",
+      "roles": ["bulk_capacitor", "ldo_input_cap", "ldo_output_cap", "power_filter_cap", "cap_10uf"],
+      "aliases": ["10uf滤波", "ldo输入电容", "ldo输出电容", "储能电容"],
+      "description": "10µF (>=16V) MLCC bulk decoupling capacitor for 3.3V/5V rails",
+      "query": {
+        "category": "capacitor",
+        "farads": 1e-5,
+        "faradsTolerancePct": 10,
+        "minVoltageV": 16,
+        "basicOnly": true,
+        "inStockOnly": true
+      },
+      "defaultPackage": "0805"
+    },
+    {
+      "id": "bulk-cap-10uf-hv",
+      "roles": ["bulk_capacitor_24v", "buck_input_cap_24v", "hv_bulk_cap"],
+      "aliases": ["24v输入电容", "高压10uf", "50v电容"],
+      "description": "10µF (>=50V) MLCC input capacitor for 12V–24V rails (>=1.5x derating)",
+      "query": {
+        "category": "capacitor",
+        "farads": 1e-5,
+        "faradsTolerancePct": 20,
+        "minVoltageV": 50,
+        "inStockOnly": true
+      },
+      "defaultPackage": "1206"
+    },
+    {
+      "id": "crystal-load-cap-20pf",
+      "roles": ["crystal_load_cap", "xtal_cap", "cap_20pf", "cap_22pf"],
+      "aliases": ["晶振负载电容", "起振电容", "20pf", "22pf"],
+      "description": "20–22pF C0G/NP0 crystal load capacitor",
+      "query": {
+        "category": "capacitor",
+        "farads": 2e-11,
+        "faradsMin": 1.8e-11,
+        "faradsMax": 2.4e-11,
+        "minVoltageV": 25,
+        "basicOnly": true,
+        "inStockOnly": true
+      },
+      "defaultPackage": "0603"
+    },
+    {
+      "id": "power-status-led-green",
+      "roles": ["power_status_led", "status_led", "led_green", "indicator_led"],
+      "aliases": ["电源指示灯", "绿色led", "状态灯"],
+      "description": "0603 green SMD indicator LED",
+      "query": {
+        "category": "led",
+        "query": "green",
+        "basicOnly": true,
+        "inStockOnly": true
+      },
+      "defaultPackage": "0603"
+    },
+    {
+      "id": "schottky-power-diode",
+      "roles": ["schottky_diode", "reverse_polarity_diode", "flyback_diode"],
+      "aliases": ["肖特基二极管", "防反接二极管", "ss34", "ss14"],
+      "description": "Power Schottky diode (>=40V, >=2A, e.g. SS34)",
+      "query": {
+        "category": "diode",
+        "query": "schottky",
+        "minVoltageV": 40,
+        "minCurrentA": 2,
+        "basicOnly": true,
+        "inStockOnly": true
+      }
+    },
+    {
+      "id": "esd-tvs-5v",
+      "roles": ["esd_tvs_5v", "usb_tvs", "vbus_tvs"],
+      "aliases": ["5v tvs", "usb防静电", "esd保护"],
+      "description": "5V standoff ESD/TVS protection diode",
+      "query": {
+        "category": "tvs",
+        "minVoltageV": 5,
+        "inStockOnly": true
+      }
+    },
+    {
+      "id": "buck-power-inductor",
+      "roles": ["buck_inductor", "power_inductor"],
+      "aliases": ["功率电感", "降压电感", "buck电感"],
+      "description": "Shielded power inductor for DC-DC buck converter (>=2A)",
+      "query": {
+        "category": "inductor",
+        "minCurrentA": 2,
+        "inStockOnly": true
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 export * from './errors.js';
 export * from './bom-linter.js';
 export * from './catalog.js';
+export * from './curated-overlay.js';
 export * from './preferences.js';
 export * from './resolver.js';
 export * from './units-parser.js';
