@@ -1,0 +1,88 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-08",
+  "overrides": [
+    {
+      "lcscId": "C165948",
+      "kind": "dfm_warning",
+      "dfmRisk": "high",
+      "dfmNotes": "Legacy 16P USB-C (TYPE-C-31-M-12) layer-12 slot region often causes board-outline / NPTH DRC collisions during auto-layout; prefer C2765186 (16P) or C456012 (6P power-only).",
+      "preferredReplacementLcscId": "C2765186",
+      "recommendedEdgeOrientationDeg": {
+        "north": 180,
+        "south": 0,
+        "east": 270,
+        "west": 90
+      }
+    },
+    {
+      "lcscId": "C2765186",
+      "kind": "anchor",
+      "dfmRisk": "low",
+      "dfmNotes": "Verified 16P USB-C receptacle (SHOU HAN TYPE-C 16PIN 2MD(073)) with clean DRC clearance.",
+      "recommendedEdgeOrientationDeg": {
+        "north": 0,
+        "south": 180,
+        "east": 90,
+        "west": 270
+      }
+    },
+    {
+      "lcscId": "C456012",
+      "kind": "anchor",
+      "dfmRisk": "low",
+      "dfmNotes": "Verified 6P power-only USB-C receptacle for 5V-only boards.",
+      "recommendedEdgeOrientationDeg": {
+        "north": 0,
+        "south": 180,
+        "east": 90,
+        "west": 270
+      }
+    },
+    {
+      "lcscId": "C124376",
+      "kind": "anchor",
+      "dfmRisk": "low",
+      "recommendedEdgeOrientationDeg": {
+        "north": 0,
+        "south": 180,
+        "east": 90,
+        "west": 270
+      }
+    },
+    {
+      "lcscId": "C124378",
+      "kind": "anchor",
+      "dfmRisk": "low",
+      "recommendedEdgeOrientationDeg": {
+        "north": 0,
+        "south": 180,
+        "east": 90,
+        "west": 270
+      }
+    },
+    {
+      "lcscId": "C124380",
+      "kind": "anchor",
+      "dfmRisk": "low",
+      "recommendedEdgeOrientationDeg": {
+        "north": 0,
+        "south": 180,
+        "east": 90,
+        "west": 270
+      }
+    },
+    {
+      "lcscId": "C965790",
+      "kind": "blocklist",
+      "dfmRisk": "high",
+      "dfmNotes": "Known-bad legacy LCSC ID; do not select in automated BOM proposals."
+    },
+    {
+      "lcscId": "C2856703",
+      "kind": "blocklist",
+      "dfmRisk": "high",
+      "dfmNotes": "Known-bad legacy LCSC ID; do not select in automated BOM proposals."
+    }
+  ]
+}
